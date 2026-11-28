@@ -72,7 +72,7 @@ nav button.on{background:var(--s2);color:var(--ink)}nav button.on .ti{filter:non
 .wy{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.wy span{border-left:4px solid var(--c);background:var(--s1);border-radius:8px;padding:6px 10px;font-size:13px}.why p{color:var(--mute);font-size:13px}
 .fin{background:var(--s1);border-radius:18px;padding:14px 16px;margin-bottom:14px;border-left:6px solid var(--ok)}.fin small{display:block}
 #run{display:none}.running #run{display:block}
-.running #hero,.running #week,.running #quick,.running #rec,.running #fin,.running #cm,.running #rev{display:none}
+.running #plan,.running #hero,.running #week,.running #quick,.running #rec,.running #fin,.running #cm,.running #rev{display:none}
 .rn{text-align:center;padding-top:6px}.rs{color:var(--mute);font-size:14px}.rn h2{color:var(--c);font-size:26px;margin-top:2px}
 .ring{position:relative;width:220px;margin:14px auto}
 .ring .big{position:absolute;inset:0;display:grid;place-items:center;font:700 52px var(--rd)}
@@ -274,6 +274,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   <div id="fin"></div>
   <div class="rec2" id="rec"></div>
   <div id="rev"></div>
+  <div id="plan"></div>
   <div id="hero"></div>
   <div id="cm"></div>
   <div id="nudge"></div>
@@ -431,7 +432,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <script>
 const $=s=>document.querySelector(s);
 const KEY="guitarcoach.v1";
-const DEF=()=>({len:25,log:[],quiz:{ok:0,n:0},pats:0,done:{},vid:{},shaky:{},chk:{},cs:{},cdone:{},wgoal:4,snd:"nylon",theme:"light",rm:{t:"18:00",days:[1,2,3,4,5]},fs:"n",rate:[],adj:0,dbest:0,earlog:[],hunt:null,sing:true,songs:[],rest:[],tempo:{},lefty:false,goal:null,range:null,pin:null,cskip:{}});
+const DEF=()=>({len:25,log:[],quiz:{ok:0,n:0},pats:0,done:{},vid:{},shaky:{},chk:{},cs:{},cdone:{},wgoal:4,snd:"nylon",theme:"light",rm:{t:"18:00",days:[1,2,4,6]},fs:"n",rate:[],adj:0,dbest:0,earlog:[],hunt:null,sing:true,songs:[],rest:[],tempo:{},lefty:false,goal:null,range:null,pin:null,cskip:{}});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=Object.assign(DEF(),S||{});
@@ -481,7 +482,11 @@ $("#tbar").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.t)
 
 /* ---------- today ---------- */
 let lenMin=S.len||25,rows=[],run=null,wl=null;
-const COL={warm:"#ffb347",focus:"#4ecdc4",fix:"#ff7a66",song:"#ff8fc1"};
+const COL={warm:"#ffb347",focus:"#4ecdc4",fix:"#ff7a66",song:"#ff8fc1",rec:"#a994e6"};
+const ROLES=[["Learn","📘","New material. Work through the steps of your current mission."],["Drill","🔁","Repeat your mission until it feels easier, then try 🎧 Check."],["Review and songs","🎶","Fix anything shaky, then play your songs."],["Record and check","🎙","Pass a 🎧 Check and record a short take."]];
+const dayRole=()=>{const d=((S.rm&&S.rm.days&&S.rm.days.length)?S.rm.days:[1,2,4,6]).slice().sort(),i=d.indexOf(new Date().getDay());return i<0?null:i%4};
+function planCard(){const rm=S.rm||{t:"18:00",days:[1,2,4,6]},dn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],ro=dayRole(),R=ro==null?["Off day","🌿","Not a practice day. Rest, or play a song for fun."]:ROLES[ro],ds=rm.days.slice().sort();
+  return `<div class="wcard"><div class="wh"><b>${R[1]} Today: ${R[0]}</b><small>${rm.t}</small></div><p class="mute" style="margin:0 0 10px">${R[2]}</p><div class="wdots">${ds.map((d,i)=>`<div class="wd${d===new Date().getDay()?" on":""}"><i>${i%4+1}</i><small>${dn[d]}</small></div>`).join("")}</div><small>Your fixed practice time is ${rm.t}. The four days repeat: 1 Learn, 2 Drill, 3 Review and songs, 4 Record and check. Your next mission is chosen for you.</small><button class="lnk" data-pgk="set">Change days or time</button></div>`}
 const todayMin=()=>S.log.filter(l=>l.d===day()).reduce((a,l)=>a+l.m,0);
 const legend=()=>`<small class="lgd">Each dot is one lesson on your roadmap. ${FLAT.length-pathL().length} more lessons are optional extras.</small>`;
 const fmt=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
@@ -491,9 +496,11 @@ function todaySong(){const L=S.songs.filter(s=>s.st!=="ready"),pool=L.length?L:S
 function build(){
   const L=nextL(),g=L?STRAND[L.id]:"chords",sh=FLAT.filter(l=>S.shaky[l.id]&&(!L||l.id!==L.id)).pop();
   const rv=!sh&&pathL().filter(l=>S.done[l.id]).pop(),fix=sh||rv,m=lenMin,q=m<=5;
-  const w=q?1:Math.max(2,Math.round(m*.1)),sg=q?0:Math.round(m*.25),fx=(fix&&!q)?Math.round(m*.25):0,fo=m-w-sg-fx;
+  let w=q?1:Math.max(2,Math.round(m*.1)),sg=q?0:Math.round(m*.25),fx=(fix&&!q)?Math.round(m*.25):0,fo=m-w-sg-fx;
+  const ro=q?null:dayRole();let rc=0;if(ro===2){sg=Math.round(m*.4);fx=fix?Math.round(m*.3):0;fo=m-w-sg-fx}else if(ro===3){rc=Math.round(m*.25);sg=Math.round(m*.15);fx=0;fo=m-w-sg-rc}
   rows=[{k:"warm",n:WARM[g][0],ic:WARM[g][1],d:WARM[g][2],m:w}];
   rows.push(L?{k:"focus",n:L.t,ic:"🎯",d:focusText(L),m:fo,l:L,tool:TOOL[L.id]}:{k:"focus",n:"Free practice",ic:"🎯",d:"Your path is finished. Polish your weakest song.",m:fo});
+  if(rc)rows.push({k:"rec",n:"Record a take",ic:"🎙",d:"Play your mission or a song start to finish, then listen back. Save it to compare next week.",m:rc});
   if(fix&&fx)rows.push({k:"fix",n:(sh?"Fix: ":"Review: ")+fix.t,ic:sh?"🔧":"🔁",d:focusText(fix),m:fx,l:fix,tool:TOOL[fix.id]});
   if(sg){const so=todaySong();rows.push(so?{k:"song",n:(g==="voice"?"Sing ":"Play ")+so.t,ic:"🎶",d:so.c+" · "+so.b+" BPM. "+SONGB[g][1],m:sg,song:so}:{k:"song",n:SONGB[g][0],ic:"🎶",d:SONGB[g][1],m:sg})}
 }
@@ -512,7 +519,7 @@ function renderToday(){
   const h=new Date().getHours(),st=streak();
   $("#hi").textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
   $("#flame").textContent=st?`🔥 ${st}`:"🎸 0";
-  $("#fin").innerHTML="";build();
+  $("#fin").innerHTML="";build();$("#plan").innerHTML=planCard();
   const L=nextL(),cpi=L?phaseOf(L.id):-1,p=cpi>=0?PATH[cpi]:null,core=p?p[3].filter(i=>enabled(i)&&!BONUS.has(i)):[],cd=core.filter(i=>S.done[i]).length,c=L?phColor(L.id):"#8fd17a",tm=todayMin(),wg=S.wgoal||4,w=weekData(),wk=w.days.filter(x=>x.m>0).length;
   $("#nudge").innerHTML=nudgeHtml();$("#rec").innerHTML=recText();renderRev();$("#cm").innerHTML=coachCard();
   $("#hero").innerHTML=`<div class="hero" style="--c:${c}"><div class="hk">${p?p[4]+(S.pin!=null&&S.pin===cpi?" 📌 Your focus":" Current challenge"):"All challenges complete"}</div><h2>${p?p[0]:"Roadmap complete 🎉"}</h2><p>${p?p[1]:"Keep playing songs and recording yourself."}</p>`+
@@ -524,6 +531,7 @@ function renderToday(){
   const qr=(S.rt||[]).filter(x=>QN[x]),qd=["metro","trainer","backing","ear","drill"].filter(x=>!qr.includes(x));
   $("#quick").innerHTML=[["tuner","🎚","Tune"],...qr.concat(qd).slice(0,3).map(x=>[x,QI[x],QN[x]])].map(q=>`<button data-q="${q[0]}"><span>${q[1]}</span>${q[2]}</button>`).join("");
 }
+$("#plan").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.pgk)openProgPage(b.dataset.pgk)};
 $("#quick").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.q)show(b.dataset.q)};
 $("#hero").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.open==="chal"){const L=nextL();show("learn");if(L)openChal(phaseOf(L.id));return}
@@ -542,6 +550,7 @@ function drawRun(){const r=rows[run.i];if(r.song)run.sdone=true;
   <div class="row2"><button data-r="pause">${run.paused?"▶ Resume":"⏸ Pause"}</button><button class="go" data-r="skip">Next step</button></div>
   ${r.l?`<div class="row2 sm2"><button data-r="open">Lesson</button>${r.tool?`<button data-r="tool">${TL[r.tool][1]}</button>`:""}</div>`:""}
   ${r.song?`<div class="row2 sm2"><button data-r="play">🎶 Play along</button><button data-r="ready">${r.song.st==="ready"?"Ready ✓":"Mark ready"}</button></div>`:""}
+  ${r.k==="rec"?`<div class="row2 sm2"><button data-r="rec">● Record now</button></div>`:""}
   ${r.k==="focus"&&r.l&&CHK[r.l.id]?`<div class="row2 sm2"><button data-r="check">🎧 Check my playing</button></div>`:""}
   ${r.k==="focus"&&r.l?`<div class="row2 sm2"><button data-r="shaky" class="${S.shaky[r.l.id]?"sel":""}">Needs work</button><button data-r="done">Got it ✓</button></div>`:""}
   <button class="lnk" data-r="end">Finish session</button></div>`;
@@ -566,6 +575,7 @@ $("#run").onclick=e=>{const b=e.target.closest("button"),a=b&&b.dataset.r;if(!a|
   if(a==="open"){openLesson(r.l.id);return}
   if(a==="play"){if(r.song)playSong(r.song);return}
   if(a==="ready"){if(r.song){r.song.st=r.song.st==="ready"?"learning":"ready";save();drawRun()}return}
+  if(a==="rec"){openRecord("Weekly take");return}
   if(a==="check"){if(r.l&&CHK[r.l.id])openCheck(r.l.id,nextChk(r.l));return}
   if(a==="tool"){if(!r.tool)return;show(TL[r.tool][0]);return}
   if((a==="shaky"||a==="done")&&!r.l)return;
@@ -1034,7 +1044,7 @@ function chalPage(pi){ensureRows();const p=PATH[pi],all=p[3].filter(enabled),ids
   <div class="tp" style="border-color:${c}"><small style="color:${c}">By the end you can</small><b>${p[1]}</b></div>
   <div class="pbar" style="--c:${c};margin:6px 0 4px"><i style="width:${100*d/core.length}%"></i></div><small>${d} of ${core.length} missions done${st&&!fin?" · day "+dayN+" of about "+p[5]:""}</small>
   ${!st&&!fin?`<button class="go" data-cstart="${pi}" style="width:100%;margin:12px 0 4px;background:${c}">Start this challenge</button>`:""}
-  ${!fin?(S.pin===pi?`<button class="lnk" data-pin="off">📌 Your focus right now. Tap to unpin</button>`:`<button class="pinb" data-pin="${pi}">📌 Work on this now</button>`):""}
+  ${!fin?(S.pin===pi?`<button class="lnk" data-pin="off">This is your current challenge. Tap to go back to automatic order</button>`:`<button class="pinb" data-pin="${pi}">Make this my current challenge</button>`):""}
   <div style="height:12px"></div><h3 style="margin-bottom:8px">Missions</h3>`+
   all.map(i=>{const l=LB[i],done=S.done[i],bonus=BONUS.has(i),tk=todayK(i),n=tickN(l);
     return `<button class="lr${done?" done":""}${cur&&cur.id===i?" cur":""}" data-les="${i}" style="--c:${c}"><span class="tick">${done?"✓":i===last?"🏁":bonus?"·":ids.indexOf(i)+1}</span><span class="lt"><b>${l.t}</b><small><span class="ty">${TY[l.ty][0]} ${TY[l.ty][1]}</span>${i===last?"Finish line":n&&!done?n+" of "+l.c.length+" checks":l.g}</small></span>${cur&&cur.id===i?`<em class="tg focus">Next</em>`:tk==="fix"?`<em class="tg fix">Review</em>`:""}${bonus?`<em class="tg bn">Bonus</em>`:""}<span class="chev">›</span></button>`}).join("")+
