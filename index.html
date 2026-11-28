@@ -11,7 +11,8 @@
 <meta name="theme-color" content="#fbf8f1">
 <meta name="color-scheme" content="light">
 <script>try{var s=JSON.parse(localStorage.getItem("guitarcoach.v1")||"{}"),t=s.theme||"light";if(t==="auto")t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="apple-touch-icon" id="icon" href="icon.png">
+<link rel="apple-touch-icon" id="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1d1611;--s1:#2a1f17;--s2:#37291e;--line:#4a392c;--ink:#f7ecd9;--mute:#b9a58a;--ok:#8fd17a;--bad:#ff8d72;--brass:#f0b84a;--go:#f0b84a;--hi:#f0b84a;--sh:none;--bar:#1d1611;
 --rd:ui-rounded,"SF Pro Rounded","Avenir Next Rounded",Nunito,system-ui,sans-serif;--tx:-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif}
@@ -314,7 +315,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <div class="track"><i class="mid"></i><b id="needle"></b></div>
     <p class="mute" id="phint" style="text-align:center;margin:10px 0 12px">Tap Start and sing one note. Headphones help.</p>
     <button class="go" id="mic" style="width:100%">Start listening</button>
-    <div class="row2 sm2"><button id="lo">Save lowest</button><button id="hi">Save highest</button></div>
+    <div class="row2 sm2"><button id="lo">Save lowest</button><button id="hib">Save highest</button></div>
     <small id="rng" style="display:block;margin-top:10px"></small>
   </div>
   <div class="card" id="vxcard"><h3>Clear voice lab</h3><p class="mute" style="margin:0 0 8px">Sound clearer, not only in tune. The tests listen through the microphone and show what to work on.</p>
@@ -607,7 +608,7 @@ Z("projp","project","Milestone: an arpeggio study","Play a 16-bar arpeggio study
  [],
  ["16 bars without stopping","Even volume across the fingers","Recorded and reviewed"],"classical guitar arpeggio study giuliani"),
 Z("fsbass","tech","Steady thumb: alternating bass","Your thumb alternates between two bass strings at a steady pulse while the chord stays held.","A steady thumb is the engine of fingerstyle accompaniment. Everything else sits on top of it.",
- ["Hold a C chord. Play string 5 with your thumb, then string 6, one note per beat.","Keep the pulse even. Count 1, 2, 3, 4 aloud.","Practise the thumb alone for a minute before adding any fingers.","Try the same with G (strings 6 and 4) and Am (strings 5 and 4)."],
+ ["Hold a C chord. Play string 5 with your thumb, then reach down to string 6 at fret 3 (a G), one note per beat.","Keep the pulse even. Count 1, 2, 3, 4 aloud.","Practise the thumb alone for a minute before adding any fingers.","Try the same with G (strings 6 and 4) and Am (strings 5 and 4)."],
  [[5,"C chord, thumb only, alternating strings 5 and 6 at 60 BPM."],[5,"Add G and Am. Change chords every 4 beats, thumb only."],[5,"Thumb alone through C, G, Am, F at 70 BPM."]],
  [["Thumb gets uneven","Slow down and say the beat aloud. The thumb sets the speed."],["Wrong string","Look at the target string, not your thumb. Practise the two strings alone."]],
  [],
@@ -1215,7 +1216,7 @@ function rangeTxt(){const r=S.range||{};let t="Sing your lowest comfortable note
   $("#rng").textContent=t}
 function saveNote(k){if(lastMidi==null||Date.now()-lastSeen>2000){$("#phint").textContent="Sing a note first, then tap Save.";return}
   S.range=S.range||{};S.range[k]=lastMidi;save();rangeTxt()}
-$("#lo").onclick=()=>saveNote("lo");$("#hi").onclick=()=>saveNote("hi");
+$("#lo").onclick=()=>saveNote("lo");$("#hib").onclick=()=>saveNote("hi");
 
 /* ---------- check yourself ---------- */
 const STDM=[40,45,50,55,59,64],OPENM=STDM.slice(),NN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -2073,12 +2074,16 @@ function progPage(k,open){open=open||new Set();
     <div class="row2"><button data-hear="strum">▶ Test the speaker</button></div>
     <details class="why" style="margin-top:12px"><summary>Nothing to hear or see?</summary><p style="margin-top:8px">If you hear no sound from the app, check that the iPhone silent switch is off and the volume is up. If the bar does not move, allow the microphone for this site in your browser settings, and hold the phone 20 to 30 cm from the soundhole. A quiet room helps.</p></details></div>`;
   if(k==="set"){const rm=S.rm||{t:"18:00",days:[1,2,3,4,5]};return `<div class="lp"><label class="field" style="margin-top:4px"><small>Weekly practice goal</small><select id="wg" style="width:100%">${[2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===(S.wgoal||4)?"selected":""}>${n} days a week</option>`).join("")}</select></label><label class="field" style="margin-top:4px"><small>Appearance</small><select id="theme" style="width:100%"><option value="light" ${(S.theme||"light")==="light"?"selected":""}>Light (bright)</option><option value="dark" ${S.theme==="dark"?"selected":""}>Dark</option><option value="auto" ${S.theme==="auto"?"selected":""}>Match my iPhone</option></select></label><label class="field"><small>Text size</small><select id="fs" style="width:100%">${[["n","Normal"],["l","Large"],["x","Larger"],["xx","Largest"]].map(o=>`<option value="${o[0]}" ${(S.fs||"n")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label><label class="field"><small>Practice sound</small><select id="snd" style="width:100%"><option value="nylon" ${S.snd!=="steel"?"selected":""}>Nylon-string guitar</option><option value="steel" ${S.snd==="steel"?"selected":""}>Steel-string guitar</option></select></label><div class="row2" style="margin-bottom:12px"><button data-hear="strum">▶ Strum G</button><button data-hear="pick">▶ Pick C</button></div><label class="tg2"><input type="checkbox" id="sing" ${singOn()?"checked":""}> Include singing challenges</label><button class="lnk" data-welcome="1" style="margin:0 0 8px">Replay the welcome</button><label class="tg2"><input type="checkbox" id="lefty" ${S.lefty?"checked":""}> Left-handed chord diagrams</label>${fold("rm","⏰ Practice reminder",rm.t,`<p class="mute">iPhone web apps cannot send notifications, so this adds a repeating event with an alert to your Calendar.</p><label class="field" style="margin-top:8px"><small>Time</small><input type="time" id="rmt" value="${rm.t}" style="width:100%"></label><div class="tstr" style="grid-template-columns:repeat(7,1fr)">${["S","M","T","W","T","F","S"].map((n,i)=>`<button class="chp${rm.days.includes(i)?" on":""}" data-rd="${i}">${n}</button>`).join("")}</div><button class="go" data-rmadd="1" style="width:100%;margin-top:12px">Add to Calendar</button><small class="lgd" style="margin-top:8px">iPhone may open the file in Files first. Tap it, then Add All. If nothing happens in the Home Screen app, open this page in Safari and try again, or create the repeating event by hand in Calendar.</small>`,open)}</div>`}
-  return `<div class="lp"><p class="mute">Everything saves automatically on this device. To move it to another phone, copy a backup and restore it there.</p><div class="row2 sm2"><button id="bcopy">Copy backup</button><button id="brest">Restore</button></div><button id="bfile" style="width:100%;margin-bottom:8px">Save backup as a file</button><label class="field"><small>Or restore from a backup file</small><input type="file" id="brf" accept=".json,application/json" style="width:100%"></label><p class="mute" style="font-size:13px">Recordings are not included in a backup. They stay on this device only.</p><textarea id="bk" placeholder="Paste a backup here to restore"></textarea><button class="lnk" id="reset">Reset all progress</button></div>`}
+  return `<div class="lp"><p class="mute">Everything saves automatically on this device. To move it to another phone, copy a backup and restore it there.</p><div class="row2 sm2"><button id="bcopy">Copy backup</button><button id="brest">Restore</button></div><button id="bfile" style="width:100%;margin-bottom:8px">Save backup as a file</button><label class="field"><small>Or restore from a backup file</small><input type="file" id="brf" accept=".json,application/json" style="width:100%"></label><p class="mute" style="font-size:13px">Save backup as a file includes your recordings. Copy backup saves progress only.</p><textarea id="bk" placeholder="Paste a backup here to restore"></textarea><button class="lnk" id="reset">Reset all progress</button></div>`}
 function openProgPage(k){pgOpen({review:"Weekly review",week:"This week",ms:"Badges and milestones",tempo:"Tempo gains",dash:"Dashboard",set:"Settings",mic:"Microphone check",bk:"Backup and reset"}[k],o=>progPage(k,o))}
 $("#prog").onclick=pgClick;
 async function copyBackup(){const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);S.lastBackup=Date.now();save(true);flash("Backup copied ✓")}catch(e){const k=$("#bk");if(k){k.value=t;k.select()}flash("Select and copy the text")}}
-function fileBackup(){try{const b=new Blob([JSON.stringify(S)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="guitar-coach-backup-"+day()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);S.lastBackup=Date.now();save(true);flash("Backup file saved ✓")}catch(e){flash("Could not save a file. Use Copy backup instead")}}
-function restoreFrom(t){try{const o=JSON.parse(t);if(!Array.isArray(o.log))throw 0;S=Object.assign(DEF(),o);migPv();applyTuning();save();renderProg();renderToday();flash("Restored ✓")}catch(e){flash("That is not a valid backup")}}
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(b)});
+async function fileBackup(){try{flash("Preparing backup...");const recs=await IDB.all(),rec=[];for(const r of recs){try{rec.push({id:r.id,label:r.label,d:r.d,type:r.blob.type||"audio/mp4",data:await blobB64(r.blob)})}catch(e){}}
+  S.lastBackup=Date.now();save(true);const b=new Blob([JSON.stringify({gc:2,s:S,rec})],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="guitar-coach-backup-"+day()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);flash("Backup saved with "+rec.length+" recording"+(rec.length===1?"":"s")+" ✓")}catch(e){flash("Could not save a file. Use Copy backup instead")}}
+async function restoreFrom(t){try{const o=JSON.parse(t),st=o&&o.gc===2?o.s:o;if(!st||!Array.isArray(st.log))throw 0;S=Object.assign(DEF(),st);migPv();applyTuning();let n=0;
+  if(o.gc===2&&Array.isArray(o.rec)){for(const r of o.rec){try{const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);if(await IDB.put({id:r.id,label:r.label,d:r.d,blob:new Blob([u],{type:r.type})}))n++}catch(e){}}}
+  save();renderProg();renderToday();flash(n?"Restored with "+n+" recording"+(n===1?"":"s")+" ✓":"Restored ✓")}catch(e){flash("That is not a valid backup")}}
 function restoreBackup(){const k=$("#bk"),t=k?k.value.trim():"";if(!t){if(k)k.placeholder="Paste your backup here, then tap Restore again";return}
   try{const o=JSON.parse(t);if(!Array.isArray(o.log))throw 0;S=Object.assign(DEF(),o);migPv();save();k.value="";renderProg();renderToday();flash("Restored ✓")}catch(e){flash("That is not a valid backup")}}
 function resetAll(){if(confirm("Erase all progress on this device?")){S=DEF();save();pgClear();renderProg();renderToday();flash("Progress reset")}}
@@ -2125,8 +2130,8 @@ try{maybeWelcome()}catch(e){}
   x.fillStyle="#1b1410";x.fillRect(0,0,180,180);x.strokeStyle="#d4a94f";x.lineWidth=5;
   for(let i=0;i<6;i++){x.beginPath();x.moveTo(40+i*20,25);x.lineTo(40+i*20,155);x.stroke()}
   x.fillStyle="#d4a94f";x.beginPath();x.arc(80,90,12,0,7);x.fill();
-  $("#icon").href=c.toDataURL("image/png")}catch(e){}
-  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});})();
+  }catch(e){}
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)flash("Updated. Reload for the new version")});navigator.serviceWorker.register("sw.js").catch(()=>{})}})();
 
 drawSteps();board();quiz();rangeTxt();show("coach");
 </script>
