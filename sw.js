@@ -1,7 +1,39 @@
-const C="guitar-coach-v29";
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html"])));self.skipWaiting()});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))))});
-self.addEventListener("fetch",e=>{
-  if(new URL(e.request.url).origin!==location.origin)return;
-  e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request)));
+const C = "guitar-coach-v30";
+const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+
+self.addEventListener("install", e => {
+  // Cache each file separately so one missing file cannot block the install
+  e.waitUntil(caches.open(C).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys()
+      .then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(req, { signal: ctl.signal });
+      clearTimeout(t);
+      if (r.status === 200) {
+        const cp = r.clone();
+        e.waitUntil(caches.open(C).then(c => c.put(req, cp)));
+      }
+      return r;
+    } catch (err) {
+      const hit = await caches.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === "navigate") return (await caches.match("index.html")) || Response.error();
+      return Response.error();
+    }
+  })());
 });
