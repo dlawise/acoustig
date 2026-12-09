@@ -263,6 +263,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .vxr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:12px 0}.vxr b small{font-size:12px}.vxr .up{color:#4a9a4a}.vxr .dn{color:#c0563f}.vxr .pbar{margin:2px 0 0;--c:var(--go)}
 .vxbig{text-align:center;margin:16px 0}.vxbig b,.vxbig>span{display:block;font:800 54px var(--rd)}.vxbig small{color:var(--mute)}.vxl{margin:8px 0 14px;padding-left:20px}.vxh{display:flex;gap:8px}.vxh div{flex:1;background:var(--s1);border-radius:12px;padding:8px;text-align:center}.vxh b{display:block;font:700 18px var(--rd)}
 .vxdots{display:flex;gap:6px;margin:4px 0}.vxdots i{flex:1;height:6px;border-radius:3px;background:var(--s2,#e5dcc8)}.vxdots i.d{background:var(--go)}.vxdots i.n{background:var(--brass)}.vxs{padding-left:20px}.vxtk{margin:8px 0}.vxau{width:100%;margin-top:4px}
+.sheet{margin:12px 0;font-size:17px;line-height:1.25}.sl2{display:flex;flex-wrap:wrap;margin:3px 0;white-space:pre}.sl2.np{display:block}.cw{display:inline-flex;flex-direction:column}.cw b{color:var(--brass);font:700 14px var(--rd);min-height:18px}.shd{font:700 13px var(--rd);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
 #vxcard .lrow{margin:6px 0;box-shadow:none}#pgb .lp>p{margin:10px 0}</style>
 </head>
 <body>
@@ -344,6 +345,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <label class="field"><small>Title</small><input id="sgt" style="width:100%" placeholder="Song title"></label>
     <label class="field"><small>Chords in order</small><input id="sgc" style="width:100%" placeholder="G D Am C" autocapitalize="characters"></label>
     <label class="field"><small>Practice tempo (BPM)</small><input id="sgb" type="number" inputmode="numeric" value="80" style="width:100%"></label>
+    <label class="field"><small>Words (optional). Put chords in [brackets] before the word, like [G]Amazing [C]grace</small><textarea id="sgl" placeholder="# Verse 1&#10;[G]First line of the words"></textarea></label>
     <button class="go" id="sgaddb" style="width:100%">Add song</button></details>
   <details class="card"><summary><h3>🎙 My recordings</h3><span>＋</span></summary>
     <div id="reclist" style="margin-top:10px"></div>
@@ -1036,6 +1038,7 @@ function renderLearn(){
     if(p[2]!==lastLv){lastLv=p[2];const li=[].concat(...PATH.filter(q=>q[2]===p[2]).map(coreOf)),dd=li.filter(i=>S.done[i]).length;h+=`<div class="lvh" id="lv${p[2]}"><div><b>Level ${p[2]} · ${LV[p[2]-1]}</b><br><small>${dd} of ${li.length} missions</small></div><span class="pbar"><i style="width:${100*dd/li.length}%"></i></span></div>`}
     h+=`<button class="pc${pi===cpi?" cur":""}${full?" done":""}" data-ph="${pi}" style="--c:${c}"><span class="pn2">${full?"✓":p[4]}</span><span class="pt"><b>${p[0]}</b><small>${p[1]}</small><span class="pbar"><i style="width:${100*d/core.length}%"></i></span><small>${d} of ${core.length} missions · about ${p[5]} days</small></span>${pi===cpi?`<em class="tg focus">${S.pin===pi?"📌 Focus":"Now"}</em>`:""}<span class="chev">›</span></button>`});
   if(!singOn())h+=`<button class="lrow" data-pgk="set"><span class="li">🎤</span><span class="lt2"><b>Singing challenges are off</b><small>Turn them on in Settings</small></span><span class="chev">›</span></button>`;
+  h+=`<button class="lrow" data-go="songs"><span class="li">🎤</span><span class="lt2"><b>Song lessons</b><small>Play and sing real songs, with words and chords</small></span><span class="chev">›</span></button>`;
   $("#lessons").innerHTML=h}
 $("#lessons").addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(b){const t=$("#lv"+b.dataset.lv);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})}});
 function chalPage(pi){ensureRows();const p=PATH[pi],all=p[3].filter(enabled),ids=pathIds(),cur=nextL(),core=coreOf(p),d=core.filter(i=>S.done[i]).length,c=LC[p[2]-1],st=S.cs[pi],fin=S.cdone[pi],last=core[core.length-1];
@@ -1073,7 +1076,8 @@ function openLesson(id){show("learn");const pi=phaseOf(id);if(pi>=0)openChal(pi)
 /* ---------- one click handler for every page ---------- */
 function refreshLearn(){renderLearn();pgRefresh()}
 function pgClick(e){const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.pb){pgBack();return}
+  if(d.pb){if(bk&&PGS.length===1)stopBacking();pgBack();return}
+  if(d.sheet){sheetAct(d,b);return}
   if(d.ph!=null){openChal(+d.ph);return}
   if(d.les){openLessonPage(d.les);return}
   if(d.nav){const top=PGS[PGS.length-1],pi=phaseOf(d.nav);top.t=pi>=0?PATH[pi][0]:"Lesson";top.r=o=>lessonPage(d.nav,o);$("#pgt").textContent=top.t;$("#pgb").innerHTML=top.r(new Set(["look","chk"]));$("#pgb").scrollTop=0;return}
@@ -1398,12 +1402,51 @@ $("#chk").onclick=e=>{const b=e.target.closest("button");if(!b||!CK)return;const
   if(a==="heard"){tickCheck(CK.l,CK.c.ck);CK.res={pass:true,lines:["Nice. Recorded and reviewed."]};drawCheck()}};
 
 /* ---------- songs ---------- */
-const STARTERS=[["Knockin' on Heaven's Door","G D Am G D C",68],["Brown Eyed Girl","G C G D",90],["Sweet Home Alabama","D C G",90],["Let It Be","C G Am F",70],["No Woman No Cry","C G Am F",75],["Wagon Wheel","G D Em C",80]];
+const LYR_AG=`# Verse 1
+[G]Amazing grace! how [C]sweet the [G]sound
+That saved a [Em]wretch like [D]me!
+I [G]once was lost, but [C]now am [G]found;
+Was [Em]blind, but [D]now I [G]see.
+
+# Verse 2
+'Twas [G]grace that taught my [C]heart to [G]fear,
+And grace my [Em]fears re[D]lieved;
+How [G]precious did that [C]grace ap[G]pear
+The [Em]hour I [D]first be[G]lieved.
+
+# Verse 3
+Through [G]many dangers, [C]toils and [G]snares,
+I have al[Em]ready [D]come;
+'Tis [G]grace hath brought me [C]safe thus [G]far,
+And [Em]grace will [D]lead me [G]home.`;
+const LYR_SW=`# Chorus
+[G]Swing low, sweet [C]chariot,
+[G]Coming for to carry me [D]home,
+[G]Swing low, sweet [C]chariot,
+[G]Coming for to carry me [D]home.
+
+# Verse
+I [G]looked over [C]Jordan, and [G]what did I [D]see,
+[G]Coming for to [C]carry me [G]home?
+A [G]band of [C]angels [G]coming after [D]me,
+[G]Coming for to [C]carry me [G]home.`;
+const LYR_SA=`# Verse and chorus
+Oh, when the [G]saints go marching in,
+Oh, when the saints go [D7]marching in,
+Oh Lord, I want to be in that [G]number
+When the saints go [D7]marching [G]in.`;
+const LYR_SC=`# Verse 1
+[Em]Are you going to [D]Scarborough [Em]Fair?
+[G]Parsley, sage, [D]rosemary and [Em]thyme
+[Em]Remember me to [G]one who lives [D]there,
+[Em]She once was a [D]true love of [Em]mine.`;
+const STARTERS=[["Knockin' on Heaven's Door","G D Am G D C",68],["Brown Eyed Girl","G C G D",90],["Sweet Home Alabama","D C G",90],["Let It Be","C G Am F",70],["No Woman No Cry","C G Am F",75],["Wagon Wheel","G D Em C",80],["Amazing Grace (words)","G C G Em D G",72,LYR_AG],["Swing Low, Sweet Chariot (words)","G C G D",70,LYR_SW],["When the Saints Go Marching In (words)","G D7 G D7 G",100,LYR_SA],["Scarborough Fair (words)","Em D Em G D Em",72,LYR_SC]];
 const chips=c=>c.split(/\s+/).map(x=>`<i>${x}</i>`).join("");
 function songCard(s,open){const known=[...new Set(s.c.split(/\s+/).filter(x=>CH[x]))];
   return `<details class="sgc" data-k="s${s.id}" ${open.has("s"+s.id)?"open":""}><summary><b>${s.t}</b> <span class="stt ${s.st}">${s.st==="ready"?"Ready ✓":"Learning"}</span><br><small>${s.c} · ${s.b} BPM${s.n?" · practised "+s.n+"×":""}</small></summary>
   <div class="pics" style="margin:10px 0">${known.map(n=>`<figure>${chordSvg(CH[n])}<figcaption>${n}</figcaption></figure>`).join("")}</div>
-  <div class="row2"><button data-sg="play|${s.id}">▶ Play along</button><button data-sg="rec|${s.id}">● Record</button></div>
+  <div class="row2"><button class="go" data-sg="words|${s.id}">📄 Words and chords</button></div>
+  <div class="row2 sm2"><button data-sg="play|${s.id}">▶ Play along</button><button data-sg="rec|${s.id}">● Record</button></div>
   <div class="row2 sm2"><button data-sg="st|${s.id}">${s.st==="ready"?"Back to learning":"Mark ready ✓"}</button><button data-sg="del|${s.id}">Delete</button></div></details>`}
 function renderSongs(){
   const open=new Set([...document.querySelectorAll("#sglist details[open]")].map(d=>d.dataset.k)),t=todaySong();
@@ -1411,18 +1454,45 @@ function renderSongs(){
   $("#sglist").innerHTML=S.songs.length?S.songs.map(s=>songCard(s,open)).join(""):`<div class="card mute">Add songs you want to learn. Your daily plan picks one to practise.</div>`;
   $("#sgq").innerHTML=STARTERS.map((s,i)=>`<button data-sgq="${i}">${s[0]}</button>`).join("");
   renderRecs()}
-function addSong(t,c,b){if(!t||!c){flash("Add a title and chords");return}S.songs.push({id:Date.now().toString(36)+S.songs.length,t,c:c.replace(/\s+/g," "),b:b||80,st:"learning",last:null,n:0});save();renderSongs()}
+function addSong(t,c,b,ly){if(!t||!c){flash("Add a title and chords");return}S.songs.push({id:Date.now().toString(36)+S.songs.length,t,c:c.replace(/\s+/g," "),b:b||80,st:"learning",last:null,n:0,ly:ly||""});save();renderSongs()}
 function playSong(s){show("backing");$("#bprog").value="s:"+s.id;$("#bbpm").value=s.b;$("#bbpmv").textContent=s.b;bkLoad();bkStart()}
 $("#songs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(b.id==="sgaddb"){addSong($("#sgt").value.trim(),$("#sgc").value.trim(),+$("#sgb").value||80);$("#sgt").value="";$("#sgc").value="";return}
+  if(b.id==="sgaddb"){addSong($("#sgt").value.trim(),$("#sgc").value.trim(),+$("#sgb").value||80,$("#sgl").value);$("#sgt").value="";$("#sgc").value="";$("#sgl").value="";return}
   if(b.id==="recnew"){openRecord("Free take");return}
-  if(d.sgq!=null){const q=STARTERS[+d.sgq];addSong(q[0],q[1],q[2]);return}
+  if(d.sgq!=null){const q=STARTERS[+d.sgq];addSong(q[0],q[1],q[2],q[3]);return}
   if(d.rm){if(confirm("Delete this recording?"))IDB.del(+d.rm).then(renderRecs);return}
   if(d.rn){IDB.all().then(async l=>{const r=l.find(x=>x.id===+d.rn);if(!r)return;const n=prompt("Name this recording",r.label);if(n&&n.trim()){r.label=n.trim().slice(0,60);await IDB.put(r);renderRecs()}});return}
   if(d.sg){const p=d.sg.split("|"),s=S.songs.find(x=>x.id===p[1]);if(!s)return;
-    if(p[0]==="play")playSong(s);else if(p[0]==="rec")openRecord(s.t);
+    if(p[0]==="play")playSong(s);else if(p[0]==="words")openSheet(s.id);else if(p[0]==="rec")openRecord(s.t);
     else if(p[0]==="st"){s.st=s.st==="ready"?"learning":"ready";save();renderSongs()}
     else if(p[0]==="del"&&confirm("Delete "+s.t+"?")){S.songs=S.songs.filter(x=>x!==s);save();renderSongs()}}};
+/* ---------- song sheet: words and chords ---------- */
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SH={edit:null,t:null,sp:1};
+function chordSegs(l){const parts=l.split(/(\[[^\]]+\])/).filter(x=>x!==""),out=[];let ch="";
+  parts.forEach(p=>{if(/^\[[^\]]+\]$/.test(p)){if(ch)out.push([ch,""]);ch=p.slice(1,-1)}else{out.push([ch,p]);ch=""}});if(ch)out.push([ch,""]);return out}
+function sheetHtml(ly){return ly.split("\n").map(l=>{if(!l.trim())return `<div style="height:10px"></div>`;
+  if(l.startsWith("#"))return `<div class="shd">${escH(l.replace(/^#\s*/,""))}</div>`;
+  const seg=chordSegs(l);if(!seg.some(x=>x[0]))return `<div class="sl2 np">${escH(l)}</div>`;
+  return `<div class="sl2">${seg.map(x=>`<span class="cw"><b>${escH(x[0])||"&nbsp;"}</b><span>${escH(x[1])||" "}</span></span>`).join("")}</div>`}).join("")}
+function sheetPage(id){const s=S.songs.find(x=>x.id===id);if(!s)return `<p class="mute">Song not found.</p>`;const ed=SH.edit===id;
+  const yt=s.yt?`<iframe src="https://www.youtube-nocookie.com/embed/${s.yt}?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-bottom:10px"></iframe>`:"";
+  return `<div class="lp"><div class="chs">${chips(s.c)}</div>${yt}
+  <div class="row2"><button class="go" id="shplay" data-sheet="play" data-id="${id}">${bk?"■ Stop backing":"▶ Play backing"}</button><button id="shscroll" data-sheet="scroll" data-id="${id}">${SH.t?"⏸ Stop scroll":"⇩ Auto-scroll"}</button></div>
+  <p class="mute" style="font-size:13px;margin:8px 0">The backing plays the chords at ${s.b} BPM. Sing or play along with the words.</p>
+  ${ed?`<textarea id="lyin" style="min-height:260px" placeholder="# Verse 1&#10;[G]Words with [C]chords">${escH(s.ly||"")}</textarea><button class="go" data-sheet="save" data-id="${id}" style="width:100%;margin-top:8px">Save words</button>`
+   :`<div class="sheet">${s.ly?sheetHtml(s.ly):`<p class="mute">No words yet. Tap Edit words and paste your own. Put chords in [brackets] before the word, and start a section title with #.</p>`}</div>`}
+  <div class="row2 sm2"><button data-sheet="edit" data-id="${id}">${ed?"Cancel":"✏️ Edit words"}</button></div>
+  <h3 style="margin:16px 0 6px">🎬 Hear it sung</h3><p class="mute" style="font-size:13px;margin:0 0 8px">Find the song on YouTube, then paste its link to play it here.</p>
+  <div class="row2"><input id="shyt" placeholder="Paste a YouTube link" inputmode="url" autocapitalize="off"><button data-sheet="yt" data-id="${id}" style="flex:none">${s.yt?"Replace":"Add"}</button></div>
+  <a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.t.replace(/ \(words\)/,"")+" guitar lesson")}">Find a lesson on YouTube</a></div>`}
+function openSheet(id){const s=S.songs.find(x=>x.id===id);if(!s)return;SH.edit=null;pgOpen(s.t,()=>sheetPage(id))}
+function sheetAct(d,b){const s=S.songs.find(x=>x.id===d.id);if(!s)return;
+  if(d.sheet==="play"){if(bk){stopBacking();b.textContent="▶ Play backing";return}renderBacking();$("#bprog").value="s:"+s.id;$("#bbpm").value=s.b;$("#bbpmv").textContent=s.b;bkLoad();bkStart();b.textContent="■ Stop backing";return}
+  if(d.sheet==="scroll"){if(SH.t){clearInterval(SH.t);SH.t=null;b.textContent="⇩ Auto-scroll";return}b.textContent="⏸ Stop scroll";SH.t=setInterval(()=>{const p=$("#pgb");if(!p||!$("#shplay")){clearInterval(SH.t);SH.t=null;return}p.scrollTop+=SH.sp},60);return}
+  if(d.sheet==="edit"){SH.edit=SH.edit===s.id?null:s.id;pgRefresh();return}
+  if(d.sheet==="save"){s.ly=$("#lyin").value;save();SH.edit=null;pgRefresh();flash("Words saved ✓");return}
+  if(d.sheet==="yt"){const i=$("#shyt"),m=i.value.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);if(!m){i.value="";i.placeholder="That is not a YouTube link";return}s.yt=m[1];save();pgRefresh()}}
 /* ---------- recordings (IndexedDB) ---------- */
 const IDB={open(){return new Promise((res,rej)=>{try{const r=indexedDB.open("gc",1);r.onupgradeneeded=()=>r.result.createObjectStore("rec",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej()}catch(e){rej()}})},
   async all(){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction("rec").objectStore("rec").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return[]}},

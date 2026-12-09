@@ -1,4 +1,4 @@
-const C = "guitar-coach-v32";
+const C = "guitar-coach-v33";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
