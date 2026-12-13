@@ -321,6 +321,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <small id="rng" style="display:block;margin-top:10px"></small>
   </div>
   <div class="card" id="vxcard"><h3>Clear voice lab</h3><p class="mute" style="margin:0 0 8px">Sound clearer, not only in tune. The tests listen through the microphone and show what to work on.</p>
+    <button class="lrow" id="gymopen"><span class="li">🎶</span><span class="lt2"><b>Voice gym</b><small>Sing-back drills with live pitch</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="warm"><span class="li">🔥</span><span class="lt2"><b>Guided warm-up</b><small>7 steps with timers</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="steady"><span class="li">🎯</span><span class="lt2"><b>Steady note test</b><small>Clarity, breath support, steadiness</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="phrase"><span class="li">📜</span><span class="lt2"><b>Sing a phrase</b><small>Starts, endings and volume</small></span><span class="chev">›</span></button>
@@ -1059,6 +1060,7 @@ function lessonPage(id,open){ensureRows();const l=LB[id],done=S.done[id],ty=TY[l
   let h=`<div class="lp" style="--c:${c}"><div class="lchips"><span class="ty">${ty[0]} ${ty[1]}</span><span>${bonus?"Bonus":pos?"Mission "+pos+" of "+ids.length:"Hidden"}</span>${done?`<span class="dn">Done ✓</span>`:""}${tk?`<em class="tg ${tk}">${tk==="focus"?"Next":"Review"}</em>`:""}</div><h2>${l.t}</h2><p class="mute">${l.g}</p>`+
    `<div class="tp"><small>${tk?"Your next practice":"Practice"}</small><b>Level ${lv+1} · ${l.d[lv][0]} min</b><p>${l.d[lv][1]}</p></div>`+
    (chs.length?`<button class="go" data-chk="${id}|${nextChk(l)}" style="width:100%;margin-bottom:8px">🎧 Check my playing</button>`:"")+
+   (GLES[id]?`<button data-gym="${id}" style="width:100%;margin-bottom:8px">🎶 Sing it in Voice gym</button>`:"")+
    `<div class="row2 act"><button data-sh="${id}" class="${S.shaky[id]?"sel":""}">🔧 Needs work</button><button data-know="${id}">${done?"Undo done":"✓ I know this"}</button></div>`+
    (pic?fold("look","👀 Look","diagrams",pic,open):"")+
    (STRAND[id]==="finger"?`<label class="field" style="margin:10px 0 0"><small>📖 Book reference (page or exercise)</small><input id="bookref" data-bk="${id}" value="${((S.book||{})[id]||"").replace(/"/g,"&quot;")}" maxlength="80" placeholder="e.g. page 12, exercises 1 to 4" style="width:100%"></label>`:"")+
@@ -1079,6 +1081,8 @@ function refreshLearn(){renderLearn();pgRefresh()}
 function pgClick(e){const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.pb){if(bk&&PGS.length===1)stopBacking();pgBack();return}
   if(d.sheet){sheetAct(d,b);return}
+  if(d.gym==="go"){gyStart(d.les2);return}
+  if(d.gym){openGym(GLES[d.gym],d.gym);return}
   if(d.ph!=null){openChal(+d.ph);return}
   if(d.les){openLessonPage(d.les);return}
   if(d.nav){const top=PGS[PGS.length-1],pi=phaseOf(d.nav);top.t=pi>=0?PATH[pi][0]:"Lesson";top.r=o=>lessonPage(d.nav,o);$("#pgt").textContent=top.t;$("#pgb").innerHTML=top.r(new Set(["look","chk"]));$("#pgb").scrollTop=0;return}
@@ -1627,8 +1631,45 @@ function vxAct(d,inpg){
     if(!w)return;if(d.v==="pause"){w.p=!w.p;pgRefresh();return}
     if(d.v==="next"){if(w.i<VXW.length-1)vxWuStep(w.i+1);else{w.i=VXW.length-1;w.t=.1}return}
     if(d.v==="prev"){vxWuStep(Math.max(0,w.i-1));return}}}
+$("#gymopen").onclick=()=>openGym("Three-note steps");
 $("#vxcard").onclick=e=>{const b=e.target.closest("[data-vx]");if(b)vxAct(b.dataset)};
 
+/* ---------- voice gym: listen, then sing back ---------- */
+const GEX={"Three-note steps":[0,2,4,2,0],"Five-note scale":[0,2,4,5,7,5,4,2,0],"Arpeggio":[0,4,7,4,0],"Octave arpeggio":[0,4,7,12,7,4,0],"Long tones":[0,0,0]};
+const GLES={warmup:"Five-note scale",breath:"Long tones",pitch:"Three-note steps",range:"Arpeggio",tone:"Long tones"};
+const GY={run:0,st:null};
+function gyStop(){GY.run++;if(GY.st){GY.st.getTracks().forEach(t=>t.stop());GY.st=null}if($("#gygo"))$("#gygo").textContent="Start"}
+function gyPage(ex,les){const lo=Math.max(36,Math.min(69,S.range&&S.range.lo!=null?S.range.lo+2:55)),h=(S.vt||[]).slice(-5).map(x=>x.s+"%").join(", ");
+  return `<div class="lp"><p class="mute">Listen to the pattern, then sing it back on 'ah'. Five rounds, each a semitone higher. Headphones help. Stop if your throat hurts.</p>
+  <label class="field"><small>Exercise</small><select id="gyex" style="width:100%">${Object.keys(GEX).map(k=>`<option ${k===ex?"selected":""}>${k}</option>`).join("")}</select></label>
+  <label class="field"><small>Starting note</small><select id="gylo" style="width:100%">${Array.from({length:34},(_,i)=>`<option value="${36+i}" ${36+i===lo?"selected":""}>${mname(36+i)}</option>`).join("")}</select></label>
+  <canvas id="gyc" width="340" height="200" style="width:100%;background:var(--s1);border-radius:14px" aria-label="Target notes and your pitch"></canvas>
+  <p id="gymsg" role="status" style="font-weight:700;min-height:44px"></p><button class="go" id="gygo" data-gym="go" data-les2="${les||""}" style="width:100%">Start</button>
+  <p class="mute">Bars are the target notes. Dots above a bar are sharp, below are flat.${les==="pitch"?" Average 80% or more to tick the first checkpoint.":""}${h?"<br>Recent scores: "+h:""}</p></div>`}
+function openGym(ex,les){gyStop();pgOpen("Voice gym",()=>gyPage(ex,les))}
+function gyDraw(notes,dots){const c=$("#gyc");if(!c)return;const g=c.getContext("2d"),W=c.width,H=c.height,w=W/notes.length,y=v=>H-20-(v+2)*(H-40)/16,cs=getComputedStyle(document.documentElement);
+  g.clearRect(0,0,W,H);g.fillStyle=cs.getPropertyValue("--brass");notes.forEach((n,i)=>g.fillRect(i*w+3,y(n)-4,w-6,8));
+  g.fillStyle=cs.getPropertyValue("--ok");dots.forEach(d=>{g.beginPath();g.arc(d.x*w,y(d.v),3,0,7);g.fill()})}
+async function gyStart(les){if(GY.st){gyStop();$("#gymsg").textContent="Stopped.";return}
+  needAc();stopMic();const id=++GY.run,alive=()=>id===GY.run&&PGS.length&&PGS[PGS.length-1].t==="Voice gym",wait=s=>new Promise(r=>setTimeout(r,s*1000));
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){$("#gymsg").textContent="The microphone is blocked. Allow it in your browser settings for this site.";return}
+  if(!alive()){st.getTracks().forEach(t=>t.stop());return}
+  GY.st=st;$("#gygo").textContent="Stop";const an=ac.createAnalyser();an.fftSize=4096;micIn(st,an);
+  const buf=new Float32Array(4096),notes=GEX[$("#gyex").value],base=+$("#gylo").value,began=Date.now(),D=.7,sc=[];
+  for(let r=0;r<5;r++){const root=base+r,dots=[];gyDraw(notes,dots);$("#gymsg").textContent=`Round ${r+1} of 5: listen (starts on ${mname(root)})`;
+    notes.forEach((n,i)=>tone(ac.currentTime+.1+i*D,440*Math.pow(2,(root+n-69)/12),.65,.3,"triangle"));
+    await wait(notes.length*D+.4);if(!alive()){if(id===GY.run)gyStop();return}
+    $("#gymsg").textContent="Your turn: sing!";const t0=ac.currentTime,got=notes.map(()=>[]);
+    while(ac.currentTime-t0<notes.length*D+.2){await wait(.05);if(!alive()){if(id===GY.run)gyStop();return}
+      an.getFloatTimeDomainData(buf);const f=detect(buf,ac.sampleRate);if(!(f>0))continue;
+      const x=(ac.currentTime-t0-.15)/D,i=Math.floor(x),tg=root+notes[Math.max(0,Math.min(notes.length-1,i))];let m=69+12*Math.log2(f/440);m-=12*Math.round((m-tg)/12);
+      if(got[i]&&x-i>.2)got[i].push(m-tg);dots.push({x,v:m-root});gyDraw(notes,dots)}
+    const hit=got.filter(a=>a.length>1&&Math.abs(a.sort((p,q)=>p-q)[a.length>>1])<=.6).length;sc.push(100*hit/notes.length);
+    $("#gymsg").textContent=`${hit} of ${notes.length} notes on pitch.`;await wait(1.8);if(!alive()){if(id===GY.run)gyStop();return}}
+  const avg=Math.round(sc.reduce((a,b)=>a+b)/sc.length);gyStop();
+  S.vt=(S.vt||[]).concat({d:day(),s:avg}).slice(-60);S.log.push({d:day(),m:Math.max(1,Math.round((Date.now()-began)/60000))});save(true);
+  if(les==="pitch"&&avg>=80)tickCheck(LB.pitch,0);
+  $("#gymsg").textContent=`Finished. Average ${avg}%.`}
 /* ---------- tuner ---------- */
 const TUN={"Standard (E A D G B E)":[40,45,50,55,59,64],"Whole step down (D G C F A D)":[38,43,48,53,57,62],"1½ steps down (C# F# B E G# C#)":[37,42,47,52,56,61],"Two steps down (C F Bb Eb G C)":[36,41,46,51,55,60],"My own tuning":null,"Drop D":[38,45,50,55,59,64],"DADGAD":[38,45,50,55,57,62],"Open D":[38,45,50,54,57,62],"Half step down":[39,44,49,54,58,63]};
 let tm=null,tlock=null,A4=440;
