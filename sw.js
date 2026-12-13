@@ -1,5 +1,5 @@
-const C = "guitar-coach-v33";
-const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const C = "guitar-coach-v34";
+const CORE = ["./", "index.html", "french.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   // Cache each file separately so one missing file cannot block the install

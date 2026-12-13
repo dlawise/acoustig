@@ -464,10 +464,11 @@ const tabs=[["coach","🏠","Overview"],["learn","🏆","Learn"],["songs","🎵"
 const TOOLS=[["rhythm","🥁","Rhythm"],["fret","🎼","Notes"],["voice","🎤","Voice"],["tuner","🎚","Tuner"],["backing","🎶","Backing"],["capo","🧮","Capo"],["ear","👂","Chords"],["trainer","🧩","Trainer"],["drill","🔁","Drill"],["metro","⏱","Click"]];
 const TGRP=[["Practise",[["rhythm","🥁","Rhythm gym","Strumming patterns to play along with"],["drill","🔁","Change drill","Switch between two chords, faster and cleaner"],["metro","⏱","Metronome","A steady click at any speed"],["backing","🎶","Backing tracks","Play or solo over a chord loop"]]],
  ["Learn the guitar",[["trainer","🧩","Chord trainer","Major, minor, 7th, sus and barre chords"],["fret","🎼","Fretboard","Find every note on the neck"],["ear","👂","Chord finder","Play a chord and see its name"],["capo","🧮","Capo and key","Make songs easier to play"]]],
- ["Voice and tuning",[["tuner","🎚","Tuner","Tune to your own tuning"],["voice","🎤","Voice coach","Find your range and sing on pitch"]]]];
+ ["Voice and tuning",[["tuner","🎚","Tuner","Tune to your own tuning"],["voice","🎤","Voice coach","Find your range and sing on pitch"]]],["Beyond guitar",[["french","🦊","French and chess","Daily lessons and puzzles"]]]];
 const isTool=id=>TOOLS.some(t=>t[0]===id);
 function renderHub(){$("#thubm").innerHTML=TGRP.map(g=>`<h3 class="tgh">${g[0]}</h3><div class="tgrid">`+g[1].map(t=>`<button class="tcard" data-t="${t[0]}"><span class="tci">${t[1]}</span><b>${t[2]}</b><small>${t[3]}</small></button>`).join("")+`</div>`).join("")}
-$("#thubm").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.t)};
+$("#thubm").onclick=e=>{const b=e.target.closest("button");if(b){if(b.dataset.t==="french")location.href="french.html";else show(b.dataset.t)}};
+window.addEventListener&&window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 $("#nav").innerHTML=tabs.map(t=>`<button role="tab" aria-selected="false" data-t="${t[0]}"><span class="ti" aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join("");
 let tab="coach",lastTool="rhythm";
 function show(id){pgClear();if(isTool(id)&&id!=="tuner"){S.rt=[id].concat((S.rt||[]).filter(x=>x!==id)).slice(0,6);save(true)}if(id==="tools")id="thub";if(isTool(id))lastTool=id;tab=id;

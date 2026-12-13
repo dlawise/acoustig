@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Guitar Coach">
+<title>French and chess</title>
+<script>try{var t=JSON.parse(localStorage.getItem("guitarcoach.v1")||"{}").theme;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t||"light")}catch(e){}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{color-scheme:light;--bg:#fbf8f1;--card:#fff;--ink:#221a12;--fox:#c0432b;--blue:#8a5a00;--ok:#2f7a1f;--sq1:#f2ead8;--sq2:#b0905c}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1611;--card:#2a1f17;--ink:#f7ecd9;--fox:#ff8d72;--blue:#f0b84a;--ok:#8fd17a;--sq1:#e2d3b4;--sq2:#a8854f}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,-apple-system,system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+h1{font-size:1.5rem;margin:18px 0 10px}h2{font-size:1.1rem;margin:22px 0 8px}
+button,input{font:inherit;color:var(--ink);width:100%;padding:13px;margin:5px 0;border-radius:12px;border:2px solid var(--blue);background:var(--card);text-align:left}
+button{cursor:pointer}
+.go{background:#f0b84a;border-color:#f0b84a;color:#1d1611;text-align:center;font-weight:700}
+#back{width:auto;padding:6px 12px;margin:0}
+.msg{min-height:3em;font-weight:700}.ok{color:var(--ok)}.no{color:var(--fox)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden}
+#board button{aspect-ratio:1;margin:0;padding:0;border:0;border-radius:0;text-align:center;font-size:min(9.5vw,42px);line-height:1;background:var(--sq1);color:#111}
+#board button.d{background:var(--sq2)}
+#board button.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
+#board button.sel{box-shadow:inset 0 0 0 4px var(--fox)}
+#board button.hint{box-shadow:inset 0 0 0 4px var(--ok)}
+</style>
+</head>
+<body>
+<header><a href="index.html" style="color:var(--blue);text-decoration:none">‹ Guitar Coach</a><button id="back">Lessons</button><span id="stats"></span></header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const mix=a=>[...a].sort(()=>Math.random()-.5);
+let save={xp:0,streak:0,last:'',done:{}};
+const GK='guitarcoach.v1';
+try{const G=JSON.parse(localStorage.getItem(GK)||'{}');save=Object.assign(save,G.fr||JSON.parse(localStorage.renard||'{}'))}catch(e){}
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return d.toDateString()};
+function stats(){const live=save.last===day()||save.last===day(1);$('#stats').textContent=`🔥 ${live?save.streak:0}   ⭐ ${save.xp}`}
+function reward(id){
+ if(save.last!==day()){save.streak=save.last===day(1)?save.streak+1:1;save.last=day()}
+ save.xp+=10;save.done[id]=1;
+ try{const G=JSON.parse(localStorage.getItem(GK)||'{}');G.fr=save;localStorage.setItem(GK,JSON.stringify(G))}catch(e){}
+ stats();
+}
+const FR={
+ 'Greetings':'Bonjour=Hello|Bonsoir=Good evening|Au revoir=Goodbye|Merci=Thank you|S’il vous plaît=Please|Comment allez-vous ?=How are you?',
+ 'About you':'Je m’appelle Marie=My name is Marie|J’habite à Londres=I live in London|Je suis juriste=I am a legal professional|Enchanté=Pleased to meet you|Je ne comprends pas=I don’t understand|Parlez-vous anglais ?=Do you speak English?',
+ 'At the café':'Un café=A coffee|De l’eau=Some water|L’addition=The bill|Je voudrais un thé=I would like a tea|C’est combien ?=How much is it?|C’est délicieux=It is delicious',
+ 'Getting around':'La gare=The station|Où est le métro ?=Where is the metro?|À gauche=On the left|À droite=On the right|Tout droit=Straight ahead|Un billet=A ticket',
+ 'Time':'Aujourd’hui=Today|Demain=Tomorrow|Hier=Yesterday|La semaine=The week|Le matin=The morning|Le soir=The evening',
+ 'Numbers':'Un=One|Deux=Two|Trois=Three|Cinq=Five|Dix=Ten|Vingt=Twenty|Cent=One hundred',
+ 'Family':'La mère=The mother|Le père=The father|La sœur=The sister|Le frère=The brother|L’enfant=The child|La famille=The family',
+ 'At work':'Un avocat=A lawyer|Le tribunal=The court|Un rendez-vous=An appointment|Le dossier=The file|Signez ici, s’il vous plaît=Sign here, please|Je peux vous aider ?=Can I help you?'
+};
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function home(){
+ app.innerHTML='<h1>🦊 Salut ! One lesson keeps your streak.</h1><h2>French</h2>';
+ const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;app.append(b)};
+ Object.keys(FR).forEach(k=>add((save.done[k]?'✅ ':'')+k,()=>lesson(k)));
+ add('🔁 Mixed review',()=>{FR['Mixed review']='';FR['Mixed review']=mix(Object.values(FR).filter(Boolean).flatMap(v=>v.split('|'))).slice(0,8).join('|');lesson('Mixed review');delete FR['Mixed review']});
+ app.insertAdjacentHTML('beforeend','<h2>Chess</h2>');
+ PUZ.forEach((p,i)=>add((save.done['c'+i]?'✅ ':'')+p[0],()=>puzzle(i)));
+ add('Play against the fox',play);
+}
+function lesson(name){
+ const all=FR[name].split('|').map(s=>s.split('=')), queue=mix(all);
+ let n=0;
+ (function next(){
+  if(!queue.length){reward(name);app.innerHTML=`<h1>🦊 Bravo !</h1><p>You finished ${name} and earned 10 XP.</p>`;return}
+  const [fr,en]=queue[0], type=n++%3;
+  app.innerHTML=`<h1>${type===0?'What does this mean?':type===1?'What did you hear?':'Type it in French'}</h1>`+(type===0?`<h2>${fr}</h2>`:type===2?`<h2>${en}</h2>`:'')+(type<2?'<button id="hear">🔊 Play</button>':'')+'<div id="ans"></div><p class="msg" id="msg" role="status"></p>';
+  if(type<2){$('#hear').onclick=()=>say(fr);say(fr)}
+  const ans=$('#ans');let locked=false;
+  const finish=good=>{
+   if(locked)return;locked=true;say(fr);
+   const m=$('#msg');m.className='msg '+(good?'ok':'no');
+   m.textContent=(good?'Correct. ':'Not quite. ')+`${fr} = ${en}. Now say it aloud.`;
+   const item=queue.shift();if(!good)queue.push(item);
+   const b=document.createElement('button');b.className='go';b.textContent='Continue';b.onclick=next;m.after(b);
+  };
+  if(type<2){
+   mix([en,...mix(all.filter(p=>p[1]!==en)).slice(0,2).map(p=>p[1])]).forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>finish(o===en);ans.append(b)});
+  }else{
+   ans.innerHTML='<input id="in" autocomplete="off" autocapitalize="off" lang="fr" aria-label="Your answer in French"><button class="go" id="chk">Check</button>';
+   const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z]/g,'');
+   $('#chk').onclick=()=>finish(clean($('#in').value)===clean(fr));
+   $('#in').onkeydown=e=>{if(e.key==='Enter')$('#chk').click()};
+  }
+ })();
+}
+const PUZ=[
+ ['Rook: capture the rook','4k3/8/8/r6R/8/8/8/4K3 w - - 0 1','x','Rooks move in straight lines.'],
+ ['Bishop: capture the knight','4k3/8/8/7n/8/8/4B3/4K3 w - - 0 1','x','Bishops move diagonally.'],
+ ['Knight: capture the queen','4k3/8/8/3q4/8/4N3/8/4K3 w - - 0 1','x','Knights move in an L shape.'],
+ ['Queen: capture the rook','4k3/8/8/8/1r6/8/8/1Q2K3 w - - 0 1','x','Queens move straight or diagonally.'],
+ ['Pawn: capture the knight','4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1','x','Pawns capture one square diagonally forward.'],
+ ['Mate in one: back rank','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','#','The king is trapped behind its own pawns.'],
+ ['Mate in one: king and queen','7k/8/6K1/8/8/8/8/1Q6 w - - 0 1','#','Your king already guards the escape squares.'],
+ ['Mate in one: the weak f7 pawn','r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4','#','Your queen and bishop both aim at one square.']
+];
+const ICON={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function board(g,onMove){
+ const el=$('#board');let from=null;
+ function draw(){
+  el.innerHTML='';
+  const targets=from?g.moves({square:from,verbose:true}).map(m=>m.to):[];
+  g.board().forEach((row,r)=>row.forEach((p,f)=>{
+   const sq='abcdefgh'[f]+(8-r), b=document.createElement('button');
+   b.className=((r+f)%2?'d ':'')+(p&&p.color==='w'?'w ':'')+(sq===from?'sel ':'')+(targets.includes(sq)?'hint':'');
+   b.textContent=p?ICON[p.type]+'\uFE0E':'';
+   b.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
+   b.onclick=()=>{
+    if(g.turn()!=='w'||g.game_over())return;
+    if(targets.includes(sq)){const m=g.move({from,to:sq,promotion:'q'});from=null;draw();onMove(m,draw)}
+    else{from=p&&p.color==='w'?sq:null;draw()}
+   };
+   el.append(b);
+  }));
+ }
+ draw();return draw;
+}
+function chessPage(title,note){
+ app.innerHTML=`<h1>${title}</h1><div id="board"></div><p class="msg" id="msg" role="status">${note}</p><div id="more"></div>`;
+ if(!window.Chess){$('#msg').textContent='Chess needs an internet connection. Reconnect, then reload.';return false}
+ return true;
+}
+function button(t,f){const b=document.createElement('button');b.className='go';b.textContent=t;b.onclick=f;$('#more').replaceChildren(b)}
+function puzzle(i){
+ const [title,fen,goal,tip]=PUZ[i];
+ if(!chessPage(title,tip+' You play white.'))return;
+ const g=new Chess(fen);
+ board(g,m=>{
+  const good=goal==='#'?g.in_checkmate():!!m.captured;
+  $('#msg').textContent=good?'Solved. +10 XP':'Not this one. Try again.';
+  $('#msg').className='msg '+(good?'ok':'no');
+  if(good){reward('c'+i);button(i+1<PUZ.length?'Next puzzle':'Home',()=>i+1<PUZ.length?puzzle(i+1):home())}
+  else button('Try again',()=>puzzle(i));
+ });
+}
+function reply(g){
+ const val={p:1,n:3,b:3,r:5,q:9,k:0};
+ let best,top=-1e9;
+ for(const m of g.moves({verbose:true})){
+  g.move(m);
+  let s=(val[m.captured]||0)+Math.random()*.5;
+  if(g.in_checkmate())s+=1000;
+  else s-=Math.max(0,...g.moves({verbose:true}).map(x=>val[x.captured]||0));
+  g.undo();
+  if(s>top){top=s;best=m}
+ }
+ g.move(best);
+}
+function play(){
+ if(!chessPage('Play the fox','Your move. Tap a white piece.'))return;
+ const g=new Chess();
+ const over=()=>{
+  if(!g.game_over())return false;
+  $('#msg').textContent=g.in_checkmate()?(g.turn()==='b'?'Checkmate. You win!':'Checkmate. The fox wins.'):'Draw.';
+  reward('play');button('New game',play);return true;
+ };
+ const redraw=board(g,(m,draw)=>{
+  const el=$('#board');
+  if(over())return;
+  $('#msg').textContent='The fox is thinking…';
+  setTimeout(()=>{if(!el.isConnected)return;reply(g);draw();if(!over())$('#msg').textContent=g.in_check()?'You are in check.':'Your move.'},300);
+ });
+ button('Take back my move',()=>{if(g.turn()!=='w'||g.game_over())return;g.undo();g.undo();redraw();$('#msg').textContent='Your move.'});
+}
+$('#back').onclick=home;
+stats();home();
+</script>
+</body>
+</html>
