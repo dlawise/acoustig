@@ -321,6 +321,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <small id="rng" style="display:block;margin-top:10px"></small>
   </div>
   <div class="card" id="vxcard"><h3>Clear voice lab</h3><p class="mute" style="margin:0 0 8px">Sound clearer, not only in tune. The tests listen through the microphone and show what to work on.</p>
+    <button class="lrow" id="courseopen"><span class="li">🎓</span><span class="lt2"><b>12-week singing course</b><small>Short guided lessons, three days a week</small></span><span class="chev">›</span></button>
     <button class="lrow" id="gymopen"><span class="li">🎶</span><span class="lt2"><b>Voice gym</b><small>Sing-back drills with live pitch</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="warm"><span class="li">🔥</span><span class="lt2"><b>Guided warm-up</b><small>7 steps with timers</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="steady"><span class="li">🎯</span><span class="lt2"><b>Steady note test</b><small>Clarity, breath support, steadiness</small></span><span class="chev">›</span></button>
@@ -486,7 +487,7 @@ $("#tbar").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.t)
 
 /* ---------- today ---------- */
 let lenMin=S.len||25,rows=[],run=null,wl=null;
-const COL={warm:"#ffb347",focus:"#4ecdc4",fix:"#ff7a66",song:"#ff8fc1",rec:"#a994e6"};
+const COL={warm:"#ffb347",focus:"#4ecdc4",fix:"#ff7a66",song:"#ff8fc1",rec:"#a994e6",voice:"#c9a0ff"};
 const ROLES=[["Learn","📘","New material. Work through the steps of your current mission."],["Drill","🔁","Repeat your mission until it feels easier, then try 🎧 Check."],["Review and songs","🎶","Fix anything shaky, then play your songs."],["Record and check","🎙","Pass a 🎧 Check and record a short take."]];
 const dayRole=()=>{const d=((S.rm&&S.rm.days&&S.rm.days.length)?S.rm.days:[1,2,4,6]).slice().sort(),i=d.indexOf(new Date().getDay());return i<0?null:i%4};
 function planCard(){const rm=S.rm||{t:"18:00",days:[1,2,4,6]},dn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],ro=dayRole(),R=ro==null?["Off day","🌿","Not a practice day. Rest, or play a song for fun."]:ROLES[ro],ds=rm.days.slice().sort();
@@ -497,7 +498,13 @@ const fmt=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
 const WARM={chords:["Warm-up","🔥","Slow chromatic fingers (1-2-3-4 on each string), then chords you know. Clean changes, no rushing."],voice:["Voice warm-up","🎤","Breathe, do lip trills, then hum a five-note scale. Keep it easy."],finger:["Finger warm-up","🤲","Thumb on a bass string, fingers on the top three. Ease into C and G arpeggios at 60 BPM."],lead:["Scale warm-up","🔥","A minor pentatonic up and down, one note per beat. Start at 60 BPM."]};
 const SONGB={chords:["Play a real song","Use what you practised on a song you like. Play it start to finish, even if it is messy."],voice:["Sing a real song","Sing a song you love from start to finish. Record it once a week."],finger:["Play a real piece","Play one fingerstyle pattern over a song you like. Keep the thumb steady."],lead:["Solo over a song","Improvise a short solo over a backing track or a song's chords."]};
 function todaySong(){const L=S.songs.filter(s=>s.st!=="ready"),pool=L.length?L:S.songs;return pool.slice().sort((a,b)=>(a.last||"").localeCompare(b.last||""))[0]||null}
-function build(){
+function vcRow(){if(!singOn()||lenMin<15)return;const D=vcSt();if(D.last===day()||Object.keys(D.done).length>=36)return;
+  const i=vcCur(),L=VCW[Math.floor(i/3)][2][i%3],vm=Math.min(8,Math.max(3,Math.round(lenMin*.2))),f=rows.find(x=>x.k==="focus");if(!f||f.m-vm<3)return;
+  f.m-=vm;rows.splice(2,0,{k:"voice",n:"Singing: "+L[0],ic:"🎤",d:L[1],m:vm,vc:i})}
+function vcCard(){if(!singOn())return "";const D=vcSt();if(D.last===day()||Object.keys(D.done).length>=36)return "";const i=vcCur(),L=VCW[Math.floor(i/3)][2][i%3];
+  return `<div class="card coach"><h3>🎤 Singing lesson</h3><p>Week ${Math.floor(i/3)+1}, day ${i%3+1}: <b>${L[0]}</b></p><div class="rt"><button data-vco="${i}">Open lesson</button></div></div>`}
+function build(){build0();vcRow()}
+function build0(){
   const L=nextL(),g=L?STRAND[L.id]:"chords",sh=FLAT.filter(l=>S.shaky[l.id]&&(!L||l.id!==L.id)).pop();
   const rv=!sh&&pathL().filter(l=>S.done[l.id]).pop(),fix=sh||rv,m=lenMin,q=m<=5;
   let w=q?1:Math.max(2,Math.round(m*.1)),sg=q?0:Math.round(m*.25),fx=(fix&&!q)?Math.round(m*.25):0,fo=m-w-sg-fx;
@@ -525,7 +532,7 @@ function renderToday(){
   $("#flame").textContent=st?`🔥 ${st}`:"🎸 0";
   $("#fin").innerHTML="";build();$("#plan").innerHTML=planCard();
   const L=nextL(),cpi=L?phaseOf(L.id):-1,p=cpi>=0?PATH[cpi]:null,core=p?p[3].filter(i=>enabled(i)&&!BONUS.has(i)):[],cd=core.filter(i=>S.done[i]).length,c=L?phColor(L.id):"#8fd17a",tm=todayMin(),wg=S.wgoal||4,w=weekData(),wk=w.days.filter(x=>x.m>0).length;
-  $("#nudge").innerHTML=nudgeHtml();$("#rec").innerHTML=recText();renderRev();$("#cm").innerHTML=coachCard();
+  $("#nudge").innerHTML=nudgeHtml();$("#rec").innerHTML=recText();renderRev();$("#cm").innerHTML=coachCard()+vcCard();
   $("#hero").innerHTML=`<div class="hero" style="--c:${c}"><div class="hk">${p?p[4]+(S.pin!=null&&S.pin===cpi?" 📌 Your focus":" Current challenge"):"All challenges complete"}</div><h2>${p?p[0]:"Roadmap complete 🎉"}</h2><p>${p?p[1]:"Keep playing songs and recording yourself."}</p>`+
    (p?`<div class="pbar" style="margin:0 0 6px"><i style="width:${100*cd/core.length}%"></i></div><small>${cd} of ${core.length} missions · next: ${L.t}</small>`:"")+
    `<div class="seg" style="margin-top:14px">${[5,15,25,40,60].map(m=>`<button data-m="${m}" class="${m===lenMin?"on":""}">${m}</button>`).join("")}<span>min</span></div>
@@ -555,6 +562,7 @@ function drawRun(){const r=rows[run.i];if(r.song)run.sdone=true;
   ${r.l?`<div class="row2 sm2"><button data-r="open">Lesson</button>${r.tool?`<button data-r="tool">${TL[r.tool][1]}</button>`:""}</div>`:""}
   ${r.song?`<div class="row2 sm2"><button data-r="play">🎶 Play along</button><button data-r="ready">${r.song.st==="ready"?"Ready ✓":"Mark ready"}</button></div>`:""}
   ${r.k==="rec"?`<div class="row2 sm2"><button data-r="rec">● Record now</button></div>`:""}
+  ${r.vc!=null?`<div class="row2 sm2"><button data-r="vclesson">Open lesson</button><button data-r="vcdone">Done ✓</button></div>`:""}
   ${r.k==="focus"&&r.l&&CHK[r.l.id]?`<div class="row2 sm2"><button data-r="check">🎧 Check my playing</button></div>`:""}
   ${r.k==="focus"&&r.l?`<div class="row2 sm2"><button data-r="shaky" class="${S.shaky[r.l.id]?"sel":""}">Needs work</button><button data-r="done">Got it ✓</button></div>`:""}
   <button class="lnk" data-r="end">Finish session</button></div>`;
@@ -580,6 +588,8 @@ $("#run").onclick=e=>{const b=e.target.closest("button"),a=b&&b.dataset.r;if(!a|
   if(a==="play"){if(r.song)playSong(r.song);return}
   if(a==="ready"){if(r.song){r.song.st=r.song.st==="ready"?"learning":"ready";save();drawRun()}return}
   if(a==="rec"){openRecord("Weekly take");return}
+  if(a==="vclesson"){openCourse(r.vc);return}
+  if(a==="vcdone"){vcAct("done|"+r.vc);flash("Singing lesson done");next();return}
   if(a==="check"){if(r.l&&CHK[r.l.id])openCheck(r.l.id,nextChk(r.l));return}
   if(a==="tool"){if(!r.tool)return;show(TL[r.tool][0]);return}
   if((a==="shaky"||a==="done")&&!r.l)return;
@@ -1081,6 +1091,7 @@ function refreshLearn(){renderLearn();pgRefresh()}
 function pgClick(e){const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.pb){if(bk&&PGS.length===1)stopBacking();pgBack();return}
   if(d.sheet){sheetAct(d,b);return}
+  if(d.vc){vcAct(d.vc);return}
   if(d.gym==="go"){gyStart(d.les2);return}
   if(d.gym){openGym(GLES[d.gym],d.gym);return}
   if(d.ph!=null){openChal(+d.ph);return}
@@ -1631,6 +1642,7 @@ function vxAct(d,inpg){
     if(!w)return;if(d.v==="pause"){w.p=!w.p;pgRefresh();return}
     if(d.v==="next"){if(w.i<VXW.length-1)vxWuStep(w.i+1);else{w.i=VXW.length-1;w.t=.1}return}
     if(d.v==="prev"){vxWuStep(Math.max(0,w.i-1));return}}}
+$("#courseopen").onclick=()=>openCourse();
 $("#gymopen").onclick=()=>openGym("Three-note steps");
 $("#vxcard").onclick=e=>{const b=e.target.closest("[data-vx]");if(b)vxAct(b.dataset)};
 
@@ -1670,6 +1682,38 @@ async function gyStart(les){if(GY.st){gyStop();$("#gymsg").textContent="Stopped.
   S.vt=(S.vt||[]).concat({d:day(),s:avg}).slice(-60);S.log.push({d:day(),m:Math.max(1,Math.round((Date.now()-began)/60000))});save(true);
   if(les==="pitch"&&avg>=80)tickCheck(LB.pitch,0);
   $("#gymsg").textContent=`Finished. Average ${avg}%.`}
+/* ---------- 12-week singing course ---------- */
+const VCW=[
+["Relax and stand tall","an easy, unforced sound",[["Posture check","Stand with feet hip-width, knees soft, shoulders loose and chin level. Imagine a string lifting the top of your head. Hold for one minute, breathing normally.",""],["Release jaw and tongue","Open your mouth as if starting a yawn, then let the jaw hang loose. Gently massage your cheeks. Sing one easy 'ah' on a comfortable note, five times.","Long tones"],["Easy long tones","Sing a quiet 'ah' for as long as is comfortable, without pushing. Rest between each. Notice any tightness in your neck or throat and let it go.","Long tones"]]],
+["Breath","steady air and still shoulders",[["Low breath","Place a hand on your lower ribs. Breathe in for four so the ribs widen and your shoulders stay still, then out for four. Repeat six times.",""],["The steady 's'","Breathe in low, then let the air out on a soft, even 'sss' for ten seconds. Keep it as smooth as a ruler. Five rounds, resting between.",""],["Breath into sound","Breathe in for four, then hum a comfortable note and let the air out as steadily as your 'sss'. Five rounds.","Long tones"]]],
+["Hum and gentle starts","notes that begin softly, without a click or a scoop",[["Humming","Hum 'mm' on a comfortable note with your lips lightly closed. You should feel a buzz around the lips and nose. Slide gently up and down a few notes.",""],["Lip trills","Blow air through loose lips so they flutter, then add voice and slide up and down. If they won't flutter, press your fingers lightly on your cheeks.",""],["Gentle starts","Think the note first, then begin it softly on 'ah', with no push and no scoop from below. Do the three-note steps slowly.","Three-note steps"]]],
+["Vowels","vowels that keep the same shape from start to finish",[["Tall 'ah'","Drop your jaw gently, lift the back of your mouth as in a yawn, and sing 'ah' on one note. Keep the shape the same throughout.","Long tones"],["Five vowels","Sing ee, eh, ah, oh, oo on one note, four beats each. Keep your jaw loose and change only your lips and tongue.","Long tones"],["Vowels in steps","Sing the three-note steps on 'ah', then on 'oh'. Notice which vowel feels tighter and sing it again, more relaxed.","Three-note steps"]]],
+["Matching pitch","hearing whether you are above or below the note",[["Listen first","Play a note and listen without singing, then hum it back quietly. Ask yourself whether you were above or below. Try five different notes.","Long tones"],["Three-note steps","Do the three-note steps from a comfortable note. On the screen, dots above the bar are sharp and dots below are flat.","Three-note steps"],["Fix and retry","Choose the round you scored lowest on and repeat it slowly. If you go flat, lift the back of your mouth and breathe more. If you go sharp, relax and sing softer.","Three-note steps"]]],
+["Your comfortable range","notes that feel easy, not stretched",[["Low and high","In Voice coach, save your lowest and highest comfortable notes. Never strain for extremes. Comfort is the goal.",""],["Slides","Slide gently from a low note up to a high note on 'oo' and back, like a siren. Keep it quiet and easy. Five slides.",""],["Start a little higher","Do the five-note scale starting a little higher than usual, only as far as it stays easy.","Five-note scale"]]],
+["Steady tone","a note that stays level without wobbling or fading",[["A steady note","Sing 'ah' for eight seconds on a comfortable note, holding the same volume from start to finish.","Long tones"],["Steady note test","Try the steady note test in the Voice lab and note the results. Aim for a flatter line on the graph.",""],["Breathe for longer","Use the 'sss' breath to reach twelve seconds, then sing a long tone for ten.","Long tones"]]],
+["Scales and jumps","singing the steps and jumps of a scale in tune",[["Five-note scale","Sing the five-note scale slowly on 'ah'. Listen to how each note moves up by one step.","Five-note scale"],["Jumps","Try the arpeggio, which jumps by bigger steps. Go slowly and think the next note before you sing it.","Arpeggio"],["Higher and lower","Do the five-note scale starting one semitone higher than before, then one lower.","Five-note scale"]]],
+["Words and clarity","every word understood",[["Clear consonants","Speak, then sing on one note: 'Betty bought some butter'. Make the consonants quick and light, and the vowels long.",""],["Vowels first","Pick a line from a song. Sing its vowels on 'ah' first, then add the words, with the last consonant landing quickly.",""],["Record your words","Record a verse and listen back. Mark any word you can't understand and sing it again, slower and bigger.",""]]],
+["Phrasing","sensible breaths and phrases that end clearly",[["Mark breaths","Write out one verse and mark where you will breathe, at the ends of phrases. Speak it, breathing where marked.",""],["Soft to stronger","Sing a long tone starting soft, getting a little louder, then soft again, without changing the pitch.","Long tones"],["Tell the story","Sing a verse as if telling someone what it means. Let your face and voice show the feeling.",""]]],
+["With your guitar","staying in time and in tune with your chords",[["Speak and strum","Strum a simple pattern and speak the words in rhythm. Don't sing yet.",""],["Hum the tune","Keep strumming and hum the tune, then add the words. Go slowly.",""],["One whole verse","Sing one verse with your guitar, in a key that suits your range. If it feels strained, lower the key.",""]]],
+["Perform and review","singing a song from start to finish",[["Choose your song","Pick a song in your best key. Sing it through once without stopping.",""],["Polish one thing","Listen to your take and choose one thing to improve: pitch, breath or words. Sing the song again.",""],["Final take","Record a final take. Compare it with your first recording if you have one, and note three things that have improved.",""]]]];
+const VCR=["My throat felt relaxed","My breathing was steady","I could hear which notes were off","I noticed one thing to improve"];
+let VCI=null;const vcSt=()=>S.vc=S.vc||{done:{},rv:{}};
+const vcCur=()=>{const d=vcSt().done;for(let i=0;i<36;i++)if(!d[i])return i;return 35};
+function vcPage(open){const D=vcSt(),cur=vcCur(),v=VCI==null?cur:VCI,w=Math.floor(v/3),dd=v%3,L=VCW[w][2][dd],n=Object.keys(D.done).length,rv=D.rv[w]||{};
+  return `<div class="lp"><p class="mute">Practise about 10 minutes, three days a week. Sing quietly and stop if you feel pain or strain. If your voice stays hoarse for more than two weeks, see a doctor. A singing teacher can hear what an app can't.</p>
+  <div class="pbar"><i style="width:${100*n/36}%"></i></div><small>${n} of 36 days done</small>
+  <div class="up" style="--c:var(--go);margin-top:12px"><small>Week ${w+1}: ${VCW[w][0]} · Day ${dd+1}</small><b>${L[0]}</b><p style="margin:0 0 12px">${L[1]}</p>
+   <div class="row2"><button data-vc="say|${v}">🔊 Read aloud</button>${L[2]?`<button data-vc="gym|${L[2]}">🎶 ${L[2]}</button>`:""}</div>
+   ${dd===2?`<p class="mute" style="margin:12px 0 6px">Weekly review: record a short phrase, listen back and listen for ${VCW[w][1]}.</p>`+VCR.map((x,k)=>`<button class="ck${rv[k]?" on":""}" data-vc="rv|${w}|${k}"><span>${rv[k]?"✓":""}</span>${x}</button>`).join(""):""}
+   <button class="go" data-vc="done|${v}" style="width:100%;margin-top:10px;background:var(--go)">${D.done[v]?"Done ✓ Tap to undo":"Mark as done"}</button></div>
+  ${VCW.map((x,wi)=>`<details class="fold" data-k="vw${wi}" ${open.has("vw"+wi)||wi===w?"open":""}><summary><b>Week ${wi+1}: ${x[0]}</b><small>${[0,1,2].filter(k=>D.done[wi*3+k]).length}/3</small><span class="chev2">›</span></summary><div class="fb2">${x[2].map((l,k)=>`<button class="lr${D.done[wi*3+k]?" done":""}" data-vc="view|${wi*3+k}" style="--c:var(--go)"><span class="tick">${D.done[wi*3+k]?"✓":k+1}</span><span class="lt"><b>${l[0]}</b></span></button>`).join("")}</div></details>`).join("")}</div>`}
+function openCourse(i){VCI=i==null?null:i;pgOpen("Singing course",o=>vcPage(o))}
+function vcAct(s){const p=s.split("|");
+  if(p[0]==="say"){try{if(speechSynthesis.speaking){speechSynthesis.cancel();return}const L=VCW[Math.floor(+p[1]/3)][2][+p[1]%3],u=new SpeechSynthesisUtterance(L[0]+". "+L[1]);u.lang="en-GB";u.rate=.9;speechSynthesis.speak(u)}catch(e){flash("Reading aloud is not available")}return}
+  if(p[0]==="gym"){openGym(p[1],"");return}
+  if(p[0]==="view"){VCI=+p[1];pgRefresh();return}
+  if(p[0]==="rv"){const D=vcSt();D.rv[p[1]]=D.rv[p[1]]||{};D.rv[p[1]][p[2]]=D.rv[p[1]][p[2]]?0:1;save(true);pgRefresh();return}
+  if(p[0]==="done"){const D=vcSt(),i=+p[1];if(D.done[i]){delete D.done[i];if(D.last===day())delete D.last}else{D.done[i]=1;D.last=day();flash("Day complete 🎉");if(VCI==null||VCI===i)VCI=Math.min(35,i+1)}save(true);pgRefresh()}}
 /* ---------- tuner ---------- */
 const TUN={"Standard (E A D G B E)":[40,45,50,55,59,64],"Whole step down (D G C F A D)":[38,43,48,53,57,62],"1½ steps down (C# F# B E G# C#)":[37,42,47,52,56,61],"Two steps down (C F Bb Eb G C)":[36,41,46,51,55,60],"My own tuning":null,"Drop D":[38,45,50,55,59,64],"DADGAD":[38,45,50,55,57,62],"Open D":[38,45,50,54,57,62],"Half step down":[39,44,49,54,58,63]};
 let tm=null,tlock=null,A4=440;
@@ -2098,7 +2142,7 @@ function coachCard(){
   if(needRate())return `<div class="card coach"><h3>Coach Me</h3><p>How did today feel?</p><div class="rt"><button data-rate="easy">Easy</button><button data-rate="right">About right</button><button data-rate="hard">Hard</button></div></div>`;
   if(!(S.rate||[]).length)return "";
   return `<div class="card coach"><h3>Coach Me</h3><p>${coachMsg()}</p></div>`}
-$("#cm").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.rate)return;const r=b.dataset.rate;
+$("#cm").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.vco!=null){openCourse(+b.dataset.vco);return}if(!b||!b.dataset.rate)return;const r=b.dataset.rate;
   S.rate=(S.rate||[]).concat({d:day(),r}).slice(-30);S.adj=Math.max(-20,Math.min(20,(S.adj||0)+(r==="easy"?5:r==="hard"?-5:0)));save();syncTempo();renderToday()};
 /* ---------- skip a challenge ---------- */
 function markSkipped(pi){const p=PATH[pi];if(!p)return;S.cskip=S.cskip||{};coreOf(p).forEach(i=>{if(!S.done[i]){const l=LB[i];S.chk[i]=l.c.map(()=>1);S.done[i]=1;delete S.shaky[i]}});if(!S.cdone[pi])S.cskip[pi]=1}
