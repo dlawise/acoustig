@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Guitar Coach">
+<title>Chess coach</title>
+<script>try{var t=JSON.parse(localStorage.getItem("guitarcoach.v1")||"{}").theme;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t||"light")}catch(e){}</script>
+<script src="chess-0.10.3.js"></script>
+<style>
+:root{color-scheme:light;--bg:#fbf8f1;--card:#fff;--ink:#221a12;--mute:#695842;--br:#8a5a00;--ok:#2f7a1f;--bad:#c0432b;--go:#f0b84a;--s1:#f2ead8;--s2:#b0905c}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1611;--card:#2a1f17;--ink:#f7ecd9;--mute:#b9a58a;--br:#f0b84a;--ok:#8fd17a;--bad:#ff8d72;--s1:#e2d3b4;--s2:#a8854f}
+*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,-apple-system,system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:700}h1{font-size:1.5rem;margin:16px 0 6px}h2{font-size:1.1rem;margin:0 0 6px}
+button,input,select,textarea{font:inherit;color:var(--ink);width:100%;padding:12px;margin:5px 0;border-radius:12px;border:2px solid var(--br);background:var(--card)}
+button{cursor:pointer;font-weight:600}.go{background:var(--go);border-color:var(--go);color:#1d1611}#back{width:auto;margin:0;padding:6px 12px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(70,45,10,.14)}.mute{color:var(--mute);font-size:14px}
+.bar{height:8px;background:var(--s1);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--go)}
+#bd{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;margin:10px 0}
+#bd button{aspect-ratio:1;padding:0;margin:0;border:0;border-radius:0;font-size:clamp(22px,8vw,38px);line-height:1}
+.l{background:var(--s1)}.d{background:var(--s2)}.sel{outline:3px solid var(--br);outline-offset:-3px}.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.k{color:#1a1a1a}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}.row{display:flex;gap:8px}.row>*{flex:1}
+
+button:disabled{opacity:.5}#bd.s button{cursor:default}
+</style></head><body>
+<header><button id="back" onclick="location.href='index.html'">‹ Back</button><span id="hud"></span></header>
+<main id="m"></main>
+<script>
+const $=s=>document.querySelector(s),K="chesscoach.v1",VAL={n:3,b:3,r:5,q:9};
+const day=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const inDays=n=>day(new Date(Date.now()+n*864e5)),BOX=[0,1,3,7,14,30];
+let S=Object.assign({xp:0,days:[],q:[],done:{},games:[],stats:{T:{},P:{}},td:{d:"",n:0}},JSON.parse(localStorage.getItem(K)||"{}"));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function streak(){const d=new Set(S.days);let c=0,x=new Date();if(!d.has(day(x)))x.setDate(x.getDate()-1);while(d.has(day(x))){c++;x.setDate(x.getDate()-1)}return c}
+const hud=()=>$("#hud").textContent="🔥 "+streak()+"  ⭐ "+S.xp+" XP";
+const due=()=>S.q.filter(x=>x.due<=day()),goalN=()=>S.td.d===day()?S.td.n:0;
+function credit(){if(S.td.d!==day())S.td={d:day(),n:0};S.td.n++;S.xp+=10;if(!S.days.includes(day()))S.days.push(day())}
+const LES=[["0","Mate in one: the basics","🏁"],["1","Mate in one: classic patterns","🧩"],["2","Mate in one: both colours","⚫"],["g_m1a","Mate in one: real positions I","♟"],["3","Free pieces","🎁"],["g_fa","Win a free piece I","🎁"],["g_fb","Win a free piece II","🎁"],["4","Forks","🍴"],["g_fk1","Forks in real positions I","🍴"],["g_fk2","Forks in real positions II","🍴"],["g_st","Stop the checkmate","🛡"],["g_m1b","Mate in one: real positions II","♟"],["g_m1c","Mate in one: real positions III","♟"],["5","Mate in two","🎯"],["g_m2a","Mate in two: real positions I","🎯"],["g_m2b","Mate in two: real positions II","🎯"],["g_ta","Winning tactics I","⚔️"],["g_tb","Winning tactics II","⚔️"],["g_m3","Mate in three","👑"]];
+const PUZ=[
+[0,"Queen mate","7k/8/6K1/8/8/8/8/1Q6 w - - 0 1","Your king already guards the escape squares. Find the checking move that traps the king.","b1b8","Qb8#",9990],
+[0,"Rook mate","k7/8/1K6/8/8/8/8/7R w - - 0 1","Your king covers two squares. Use the rook to give check along the last rank.","h1h8","Rh8#",9990],
+[0,"Rook on the file","k7/2K5/8/8/8/8/8/6R1 w - - 0 1","The king is next to the edge. Check it along a file.","g1a1","Ra1#",9990],
+[1,"Back rank","6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1","The king is trapped behind its own pawns.","a1a8","Ra8#",9990],
+[1,"Smothered mate","6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1","The king is boxed in by its own pieces. Only a knight can check it.","g5f7","Nf7#",9990],
+[1,"Scholar's mate","r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4","Your queen and bishop both aim at one square.","h5f7","Qxf7#",9990],
+[2,"Fool's mate (you are Black)","rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2","White weakened the king. Find the checkmate.","d8h4","Qh4#",9990],
+[2,"Back rank as Black","r3k3/8/8/8/8/8/5PPP/6K1 b - - 0 1","Same idea as before, with the colours reversed.","a8a1","Ra1#",9990],
+[2,"Rook finish","6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1","Check along the back rank.","e1e8","Re8#",9990],
+[3,"Free rook","4k3/8/8/8/3r4/8/8/3RK3 w - - 0 1","Is the rook defended? If not, take it.","d1d4","Rxd4",9860],
+[3,"Free queen","4k3/8/8/3q4/8/4N3/PPP5/4K3 w - - 0 1","Which of your pieces attacks the queen?","e3d5","Nxd5",990],
+[3,"Capture with check","4k3/8/8/8/8/8/4r3/4R1K1 w - - 0 1","Taking with check leaves the king no time to recapture.","e1e2","Rxe2+",9830],
+[4,"Knight fork: rook","r3k3/8/8/3N4/8/8/PPP5/4K3 w - - 0 1","Find the square where the knight attacks the king and a rook together.","d5c7","Nc7+",1020],
+[4,"Knight fork: queen","q3k3/8/8/3N4/8/8/PPP5/4K3 w - - 0 1","The same knight square wins something bigger.","d5c7","Nc7+",1303],
+[5,"Rook and king","7k/8/5K2/8/8/8/8/6R1 w - - 0 1","Mate in two. Take away a square without giving stalemate.","f6f7","Kf7",9980],
+[5,"Two rooks","7k/8/8/8/8/8/1R6/R6K w - - 0 1","Mate in two. Cut the king off, then check.","a1g1","Rg1",9980],
+[5,"Queen and rook","6k1/6pp/8/8/8/8/1Q6/K2R4 w - - 0 1","Mate in two. A quiet move can set it up.","d1d7","Rd7",9980],
+["g_m1a","Mate in one","8/1pp5/3kP3/8/p7/1rb5/K3P3/6r1 b - - 0 50","Mate in one. Look at every check.","g1a1","Ra1#",9990],
+["g_m1a","Mate in one","8/1pp5/3kP3/8/p7/1r2P3/Kb6/6r1 b - - 0 51","Mate in one. Look at every check.","g1a1","Ra1#",9990],
+["g_m1a","Mate in one","8/1p2P3/2pk4/8/p7/1r2P3/Kb6/6r1 b - - 0 52","Mate in one. Look at every check.","g1a1","Ra1#",9990],
+["g_m1a","Mate in one","r7/1k4P1/1p6/2n5/N3P3/K2n2P1/P7/8 b - - 3 45","Mate in one. Look at every check.","a8a4","Rxa4#",9990],
+["g_m1a","Mate in one","8/3r1P2/k7/2P3Bp/3p3P/8/2R5/1R5K w - - 3 50","Mate in one. Look at every check.","c2a2","Ra2#",9990],
+["g_m1b","Mate in one","k7/8/2p4p/p4R2/4P1P1/2N5/P2K4/1R3B2 w - - 0 48","Mate in one. Look at every check.","f5a5","Rxa5#",9990],
+["g_m1b","Mate in one","8/k7/2p4p/p1R5/4P1P1/2N5/P2K4/1R3B2 w - - 2 49","Mate in one. Look at every check.","c5a5","Rxa5#",9990],
+["g_m1b","Mate in one","8/k7/2p4p/p1R3P1/4P3/P1N5/3K4/1R3B2 w - - 1 51","Mate in one. Look at every check.","c5a5","Rxa5#",9990],
+["g_m1b","Mate in one","k7/8/2p4p/p1R1P1P1/8/P1N5/3K4/1R3B2 w - - 1 52","Mate in one. Look at every check.","c5a5","Rxa5#",9990],
+["g_m1b","Mate in one","4R3/k7/2p4p/p1R3P1/8/P1N5/3K4/1R3B2 w - - 1 55","Mate in one. Look at every check.","c5a5","Rxa5#",9990],
+["g_m1c","Mate in one","r6k/5R2/2pNB1Q1/p1Pp4/p7/8/1P3P1q/2B2K2 w - - 1 47","Mate in one. Look at every check.","g6g7","Qg7#",9990],
+["g_m1c","Mate in one","k7/1pQR3p/8/p7/P1Nn1K2/7p/1P4PP/5BR1 w - - 3 38","Mate in one. Look at every check.","c7b7","Qxb7#",9990],
+["g_m1c","Mate in one","2Q5/kp1R3p/8/p7/P1Nn1K2/7p/1P4PP/5BR1 w - - 5 39","Mate in one. Look at every check.","c8b7","Qxb7#",9990],
+["g_m1c","Mate in one","1r4k1/1p3pbp/p1n5/5P2/8/PNPq3P/1P2r3/R1B4K b - - 4 32","Mate in one. Look at every check.","d3d1","Qd1#",9990],
+["g_m1c","Mate in one","8/r2p4/1ppNk3/pb2P1pp/P7/2B2Q2/1P4PP/R3K2R w KQ h6 0 29","Mate in one. Look at every check.","f3f7","Qf7#",9990],
+["g_m1c","Mate in one","r1b1kr2/1pp4Q/4p2B/p2p4/3PB1Pb/2P5/Pq2P3/2RK2N1 b - - 3 23","Mate in one. Look at every check.","f8f1","Rf1#",9990],
+["g_fa","Win the free piece","8/8/6K1/1p6/8/8/1pkB4/8 b - - 1 55","A piece is undefended or can be won safely. Find it.","c2d2","Kxd2",1155],
+["g_fa","Win the free piece","2k5/8/8/P2B4/3KP3/2P1n3/8/8 w - - 3 53","A piece is undefended or can be won safely. Find it.","d4e3","Kxe3",1500],
+["g_fa","Win the free piece","r4b2/p3k3/2B5/4n1N1/p5p1/2P1P3/1P2K3/5R2 w - - 0 26","A piece is undefended or can be won safely. Find it.","c6a8","Bxa8",602],
+["g_fa","Win the free piece","1k5r/2p2p1p/pb3n2/1p6/8/2PP2rN/P2KP2P/R4B1R w - - 0 36","A piece is undefended or can be won safely. Find it.","h2g3","hxg3",517],
+["g_fa","Win the free piece","2krQ3/1pp4p/2n5/p6b/P1N4p/R4P2/1PP3PP/4KB1R w K a6 0 22","A piece is undefended or can be won safely. Find it.","e8h5","Qxh5",2909],
+["g_fa","Win the free piece","rn6/pp2kpp1/2p1pn2/4N3/1b3B2/5KPr/PPP2P2/R6R w - - 4 16","A piece is undefended or can be won safely. Find it.","h1h3","Rxh3",280],
+["g_fa","Win the free piece","1r4r1/2N5/bp2P1k1/4B1p1/PPP1np1p/Q6P/4BPP1/3RK2R w K - 1 30","A piece is undefended or can be won safely. Find it.","c7a6","Nxa6",3186],
+["g_fb","Win the free piece","r2qk2r/1p1Nbp1p/2p2p2/p7/2P5/P3P2P/1P1Pn1P1/1RB1K1R1 b kq - 0 18","A piece is undefended or can be won safely. Find it.","e2g1","Nxg1",1919],
+["g_fb","Win the free piece","rn2kbnr/pp2ppp1/2p5/8/4q3/5NPB/PPP1QP2/R1B1K2R w KQkq - 0 10","A piece is undefended or can be won safely. Find it.","e2e4","Qxe4",940],
+["g_fb","Win the free piece","r5nr/p3kp2/2pb2pp/q2p4/1P5P/3QB2R/P1P1BPP1/3RK1N1 w - - 0 21","A piece is undefended or can be won safely. Find it.","b4a5","bxa5",1510],
+["g_fb","Win the free piece","r1b2rk1/q4pbp/p5pQ/1pn5/3pP2P/N1P2N2/PPB2PP1/4K2R b K - 0 21","A piece is undefended or can be won safely. Find it.","g7h6","Bxh6",1581],
+["g_fb","Win the free piece","r1b2knr/2N5/1pN1P1p1/p1n5/P1P2p1p/Q6P/1P1B1PP1/R3KB1R w K - 3 22","A piece is undefended or can be won safely. Find it.","c7a8","Nxa8",3535],
+["g_fb","Win the free piece","rnb1kbnr/p2p1pp1/4p3/qpP4p/P3P1Q1/8/R1PP1PPP/1NB1KBNR b Kkq - 1 6","A piece is undefended or can be won safely. Find it.","h5g4","hxg4",814],
+["g_fk1","Find the fork","r1b5/1pp5/3kp3/p7/3PQ1P1/2P1B1b1/P1K1P3/5r2 w - - 1 33","Find the move that attacks two valuable things at once.","e4g2","Qg2",487],
+["g_fk1","Find the fork","5Q2/kpp4p/8/p7/PnN4p/2R2P2/1P3KPP/3r1B1R w - - 4 28","Find the move that attacks two valuable things at once.","f8c5","Qc5+",2671],
+["g_fk1","Find the fork","1r4k1/1p3pbp/p1nr1n2/7q/5P2/PNP3RP/1P3K2/R1B5 b - - 0 26","Find the move that attacks two valuable things at once.","f6e4","Ne4+",4438],
+["g_fk1","Find the fork","r3k2r/p2pbppp/1p2p3/PB2P3/3P1B1q/2P2Pn1/2Q3K1/RN6 b kq - 1 18","Find the move that attacks two valuable things at once.","h4h1","Qh1+",1396],
+["g_fk2","Find the fork","r2qk1nr/pbp2pp1/3b3p/3p4/7P/3Q3R/PPP1BPP1/R1B1K1N1 w Qkq - 0 14","Find the move that attacks two valuable things at once.","d3b5","Qb5+",581],
+["g_fk2","Find the fork","r1b1k1nr/8/1pN1P1p1/p1nN4/P1P2p1p/Q6P/1P1B1PP1/R3KB1R w Kkq - 1 21","Find the move that attacks two valuable things at once.","d5c7","Nc7+",3101],
+["g_fk2","Find the fork","r1bk1qnr/pnp2p2/1p1p2Pp/3PQ3/4P2N/P7/1PPK1PP1/R4B1R w - - 0 16","Find the move that attacks two valuable things at once.","g6g7","g7",1225],
+["g_st","Stop the checkmate","r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3","Your opponent threatens checkmate in one. Find a move that stops it.","g7g6","g6",24],
+["g_st","Stop the checkmate","r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 5 4","Your opponent threatens checkmate in one. Find a move that stops it.","g8f6","Nf6",97],
+["g_m2a","Mate in two","3B1Q2/5p1k/2P5/8/2R5/7p/6P1/3R1K2 w - - 0 50","Mate in two. Look for a forcing first move: checks and captures first.","f8f7","Qxf7+",9980],
+["g_m2a","Mate in two","1rk5/p7/4p3/1P6/8/3pP1P1/3q4/5K2 b - - 0 37","Mate in two. Look for a forcing first move: checks and captures first.","b8b5","Rxb5",9980],
+["g_m2a","Mate in two","8/n2p1kp1/2nr4/p2P2p1/8/8/7r/4K3 b - - 2 46","Mate in two. Look for a forcing first move: checks and captures first.","d6d5","Rxd5",9980],
+["g_m2a","Mate in two","B7/8/3k4/2p5/p5PQ/P1B1KP2/4N2R/8 w - - 3 43","Mate in two. Look for a forcing first move: checks and captures first.","h4d8","Qd8+",9980],
+["g_m2a","Mate in two","1r4k1/1p3pbp/p1n1r3/5P2/8/PNPq3P/1P4K1/R1B5 b - - 2 31","Mate in two. Look for a forcing first move: checks and captures first.","e6e2","Re2+",9980],
+["g_m2a","Mate in two","r3k3/pp6/4b3/P3p2p/1pp3r1/1Pb2q2/1RKB1P2/2Q1R3 b q - 3 34","Mate in two. Look for a forcing first move: checks and captures first.","e6f5","Bf5+",9980],
+["g_m2b","Mate in two","8/r2p1N1p/1pp1k3/pb2P1p1/P7/2B2Q2/1P4PP/R3K2R w KQ - 0 28","Mate in two. Look for a forcing first move: checks and captures first.","f7d6","Nd6",9980],
+["g_m2b","Mate in two","4Q2r/5pk1/p3pNp1/5b2/P4Pp1/q1BPP3/6P1/2R1QRK1 w - - 1 29","Mate in two. Look for a forcing first move: checks and captures first.","f6h5","Nh5+",9980],
+["g_m2b","Mate in two","4Q2r/6k1/p3ppp1/5b2/P3NPp1/q1BPP3/6P1/2R1QRK1 w - - 0 30","Mate in two. Look for a forcing first move: checks and captures first.","c3f6","Bxf6+",9980],
+["g_m2b","Mate in two","N1b2b2/3k4/2p3q1/1pPP2p1/P3p1pr/4Pp2/4nP1B/1R2R2K b - - 0 34","Mate in two. Look for a forcing first move: checks and captures first.","h4h2","Rxh2+",9980],
+["g_m2b","Mate in two","1k1r1b2/p2b1p2/Q1p2n2/3NpN2/R3P1p1/1P3P2/1BPP2P1/3K3R w - e6 0 21","Mate in two. Look for a forcing first move: checks and captures first.","a6a7","Qxa7+",9980],
+["g_ta","Find the winning move","8/6p1/8/pp1k1K2/1P6/4B3/8/8 b - - 3 48","There is a winning move. Look at checks, captures and threats.","a5b4","axb4",502],
+["g_ta","Find the winning move","r3k2r/p1pbn3/1p1b2p1/3PR1B1/PnBN4/5N2/R5PP/3K4 w q - 5 26","There is a winning move. Look at checks, captures and threats.","g5e7","Bxe7",330],
+["g_ta","Find the winning move","r1b3qr/pp2kB1p/5b2/nP3P2/2p4P/P2P2p1/R5P1/3QK1NR w K - 1 19","There is a winning move. Look at checks, captures and threats.","f7g8","Bxg8",452],
+["g_ta","Find the winning move","rn2kr2/p1pb2q1/1p4pp/1NbP1n2/2B5/P4N2/1P1B2PP/R2K3R b q - 2 18","There is a winning move. Look at checks, captures and threats.","g7b2","Qxb2",1130],
+["g_tb","Find the winning move","2rq3k/pp3rb1/2n1b1pn/1Q3p1p/PNP2P1P/3PpP2/1P4B1/2R1K2R b K - 1 22","There is a winning move. Look at checks, captures and threats.","c6d4","Nd4",2200],
+["g_tb","Find the winning move","2rq3k/pp3rb1/2n1b1pn/1Q1N1p1p/P1Pp1P1P/3PPP2/1P4B1/2R1K2R b K - 0 21","There is a winning move. Look at checks, captures and threats.","d4e3","dxe3",1610],
+["g_tb","Find the winning move","r1bqkbnr/pp1p2pp/2n5/2p1pp2/Q1P2B2/3P2P1/PP2PP1P/RN2KBNR b KQkq - 1 5","There is a winning move. Look at checks, captures and threats.","e5f4","exf4",597],
+["g_m3","Mate in three","3r2R1/1pp5/3kp3/8/p2P4/1rb5/K3P3/8 b - - 0 48","Mate in three. Use checks to keep the king under pressure.","d8g8","Rxg8",9970],
+["g_m3","Mate in three","k7/2p5/7p/p4R2/4P1P1/2N5/P2K4/R4B2 w - - 0 47","Mate in three. Use checks to keep the king under pressure.","a1b1","Rb1",9970],
+["g_m3","Mate in three","3B2kr/5p2/2P5/8/6rp/Q5R1/6P1/3R1K2 w - - 1 47","Mate in three. Use checks to keep the king under pressure.","g3g4","Rxg4+",9970],
+["g_m3","Mate in three","r7/pp4k1/5b2/1P3R1R/8/P4N2/6P1/2Q2K2 w - - 1 37","Mate in three. Use checks to keep the king under pressure.","c1c7","Qc7+",9970],
+["g_m3","Mate in three","2r2k2/p7/4pp2/1p1n2p1/3p2Pp/1P5P/P1P2q2/1K1R4 b - - 0 36","Mate in three. Use checks to keep the king under pressure.","f2c2","Qxc2+",9970],
+["g_m3","Mate in three","N4b1r/2Bbk3/2p1q3/1pP3p1/3Pp1pP/4Pp2/P3nP2/1R3R1K b - - 4 30","Mate in three. Use checks to keep the king under pressure.","h8h4","Rxh4+",9970]
+].map(p=>({li:String(p[0]),title:p[1],fen:p[2],tip:p[3],best:p[4],bestSan:p[5],bs:p[6]}));
+const LV=[["Beginner",0,60,.3],["Casual",3,120,0],["Club player",10,300,0],["Strong",20,600,0]];
+/* ---------- engine ---------- */
+let eng=null;
+function engine(){return eng||(eng=new Promise(res=>{const w=new Worker("stockfish-19-lite-single.js");w.onmessage=e=>{if(String(e.data).startsWith("uciok"))res(w)};w.postMessage("uci")}))}
+async function ev(fen,ms,skill){const w=await engine();w.postMessage("setoption name Skill Level value "+(skill==null?20:skill));return new Promise(res=>{let last={s:0,mate:0};w.onmessage=e=>{const l=String(e.data);
+  if(l.startsWith("info")&&l.includes(" score ")&&!l.includes("bound")){const m=l.match(/score (cp|mate) (-?\d+)/);if(m){const v=+m[2];last=m[1]==="mate"?{s:(v>0?1:-1)*(10000-Math.abs(v)*10),mate:v}:{s:v,mate:0}}}
+  if(l.startsWith("bestmove"))res({s:last.s,mate:last.mate,best:l.split(" ")[1]})};w.postMessage("position fen "+fen);w.postMessage("go movetime "+ms)})}
+/* ---------- analysis of a finished game ---------- */
+const cl=v=>Math.max(-1000,Math.min(1000,v));
+function phaseOf(i,fen){const n=(fen.split(" ")[0].match(/[qrbnQRBN]/g)||[]).length;return i<20?"opening":n<=6?"endgame":"middlegame"}
+function uciMove(fen,u){const c=new Chess(fen);return c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})}
+async function analyse(g,col,prog){const c=new Chess(),fens=[c.fen()],mv=[];for(const s of g.sans){const m=c.move(s);if(!m)break;mv.push(m);fens.push(c.fen())}
+  const E=[];for(let i=0;i<fens.length;i++){E.push(await ev(fens[i],110));prog(i,fens.length)}
+  const out=[];for(let i=0;i<mv.length;i++){if((i%2?"b":"w")!==col)continue;const sg=col==="w"?1:-1,W=x=>(fens[x].split(" ")[1]==="w"?1:-1)*E[x].s*sg,b=W(i),a=W(i+1);
+    if(b>600&&a>300||b<-600)continue;const loss=cl(b)-cl(a);if(loss<80)continue;const kind=loss>=300?"blunder":loss>=150?"mistake":"inaccuracy",bm=uciMove(fens[i],E[i].best);if(!bm)continue;
+    let type;const rb=E[i+1].best,rep=rb&&rb.length>=4?uciMove(fens[i+1],rb):null;
+    if(E[i].mate>0)type="missed mate";else if(loss>=150&&rep&&rep.captured&&VAL[rep.captured]>=3)type="hung a piece";
+    else if(loss>=150&&/[x+]/.test(bm.san))type="missed tactic";else type=phaseOf(i,fens[i])==="opening"?"opening slip":"positional";
+    out.push({fen:fens[i],best:E[i].best,bestSan:bm.san,played:mv[i].san,n:(i>>1)+1,loss,kind,type,phase:phaseOf(i,fens[i]),bs:E[i].s})}
+  return out}
+const PLAN={"hung a piece":"Before every move ask: what can my opponent capture? Check the piece you move and the pieces you leave behind.","missed tactic":"Before a quiet move, look at every check, capture and threat for both sides.","missed mate":"Replay the Mate in one and Mate in two lessons. At each move, list the checks first.","opening slip":"Choose one opening as White and one defence as Black, and learn the first 8 moves properly.","positional":"Develop every piece, castle early, and avoid moving the same piece twice in the opening."};
+function planCard(){const T=S.stats.T,k=Object.keys(T).sort((a,b)=>T[b]-T[a]).slice(0,2);
+  if(!k.length)return `<div class="card"><h2>Your study plan</h2><p class="mute">Play a game against the engine, then review it. Your personal plan will appear here.</p></div>`;
+  return `<div class="card"><h2>Your study plan</h2>`+Object.keys(T).map(x=>`<div>${esc(x)}: <b>${T[x]}</b></div>`).join("")+`<p><b>Focus on:</b></p>`+k.map(x=>`<p>• <b>${esc(x)}:</b> ${PLAN[x]}</p>`).join("")+(S.stats.P.endgame>=3?`<p>• <b>endgames:</b> Convert won positions slowly: keep your king safe and trade pieces when ahead.</p>`:"")+`</div>`}
+/* ---------- board ---------- */
+let onTap=null;
+function boardHtml(fen,sel,flip){const b=new Chess(fen).board(),o=[];
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const R=flip?7-r:r,F=flip?7-f:f,p=b[R][F],n="abcdefgh"[F]+(8-R);o.push(`<button class="${(R+F)%2?"d":"l"}${sel===n?" sel":""}" data-s="${n}" aria-label="${n}"><span class="${p?(p.color==="w"?"w":"k"):""}">${p?"♚♛♜♝♞♟"["kqrbnp".indexOf(p.type)]:""}</span></button>`)}
+  return `<div id="bd">${o.join("")}</div>`}
+$("#m").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.s!=null){if(onTap)onTap(d.s);return}
+  if(d.l!=null)return lesson(d.l);if(d.v!=null)return startGame(+d.v);if(d.r!=null)return review(+d.r);
+  if(d.a==="play")return playMenu();if(d.a==="games")return games();if(d.a==="weak")return startRun(due().sort(()=>Math.random()-.5).slice(0,5),"weak");
+  if(d.a==="home")return home();if(d.a==="practice")return startRun(RV.items,"weak");if(d.a==="again")return playMenu();}
+/* ---------- lessons and practice ---------- */
+let T=null;
+function lesson(li){startRun(PUZ.filter(p=>p.li===li),"lesson",li)}
+function startRun(items,mode,li){if(!items.length)return;T={it:items,i:0,ok:0,hearts:mode==="lesson"?3:99,sel:null,res:null,mode,li,busy:false};onTap=runTap;runDraw()}
+function runDraw(){hud();const x=T.it[T.i],flip=new Chess(x.fen).turn()==="b";
+  $("#m").innerHTML=`<div class="row"><span>${T.mode==="lesson"?"❤️".repeat(T.hearts):"Practice"}</span><span style="text-align:right">${T.i+1} / ${T.it.length}</span></div><div class="bar"><i style="width:${100*T.i/T.it.length}%"></i></div>
+  <h2>${esc(x.title||"Find the better move")}</h2><p class="mute">${flip?"Black":"White"} to move. ${esc(x.tip||("You played "+x.played+" in a game ("+x.type+"). Find the better move."))}</p>${boardHtml(x.fen,T.sel,flip)}<p id="fb">${T.res||""}</p>`+
+  (T.res?`<button class="go" id="nx">${T.i+1>=T.it.length||T.hearts<1?"Finish":"Next"}</button>`:`<button id="sh">Show the answer</button>`);
+  if($("#sh"))$("#sh").onclick=()=>fin(false,true);if($("#nx"))$("#nx").onclick=()=>{T.i++;T.res=null;if(T.i>=T.it.length||T.hearts<1)runDone();else runDraw()}}
+async function runTap(s){if(T.busy||T.res)return;const x=T.it[T.i],c=new Chess(x.fen);
+  if(!T.sel){const p=c.get(s);if(p&&p.color===c.turn()){T.sel=s;runDraw()}return}
+  const f=T.sel;T.sel=null;const m=c.moves({verbose:true}).find(m=>m.from===f&&m.to===s);if(!m){runDraw();return}
+  const u=f+s+(m.promotion||"");if(u===x.best){fin(true);return}
+  c.move(m);if(c.in_checkmate()){fin(true);return}
+  T.busy=true;$("#fb").textContent="Checking your move…";const r=await ev(c.fen(),150);T.busy=false;fin(x.bs+r.s<=60)}
+function fin(good,gaveUp){const x=T.it[T.i];let q=S.q.find(y=>y.fen===x.fen);
+  if(good){T.ok++;credit();if(q){q.box=Math.min(5,q.box+1);q.due=inDays(BOX[q.box])}}
+  else{T.hearts--;if(q){q.box=0;q.due=day()}else S.q.push({fen:x.fen,best:x.best,bestSan:x.bestSan,bs:x.bs,title:x.title,tip:x.tip,played:x.played||"",type:x.type||"puzzle",phase:x.phase||"",box:0,due:day()});S.q=S.q.slice(-100)}
+  save();T.res=(good?`<span class="ok">Correct! +10 XP.</span> `:`<span class="no">${gaveUp?"Here is the answer.":"Not quite."}</span> `)+`The best move was <b>${esc(x.bestSan)}</b>.`;runDraw()}
+function runDone(){const lost=T.hearts<1,win=T.mode==="lesson"&&!lost;if(win){S.done[T.li]=1;S.xp+=20}save();hud();
+  $("#m").innerHTML=`<div class="card" style="text-align:center"><div style="font-size:48px">${lost?"💪":"🎉"}</div><h1>${lost?"Out of hearts":win?"Lesson complete":"Session complete"}</h1><p>${T.ok} correct.${win?" +20 XP bonus.":""}</p><p class="mute">Missed positions come back for practice, and correct ones return after longer gaps.</p><button class="go" data-a="home">Done</button></div>`;onTap=null}
+/* ---------- play the engine ---------- */
+let G=null;
+function playMenu(){onTap=null;G=null;$("#m").innerHTML=`<h1>♟ Play the engine</h1><p class="mute">You play White. Finish the game, then review it to find your mistakes.</p>`+LV.map((l,i)=>`<button ${i===1?'class="go"':""} data-v="${i}">${l[0]}</button>`).join("")+`<button data-a="home">‹ Home</button>`}
+function startGame(v){G={c:new Chess(),v,sel:null,busy:false,over:false};onTap=gameTap;gameDraw("Your move. Tap a white piece.")}
+function gameDraw(msg){hud();$("#m").innerHTML=`<h2>${LV[G.v][0]}</h2>${boardHtml(G.c.fen(),G.sel,false)}<p id="fb">${msg}</p>`+(G.over?`<button class="go" id="rvw">🔍 Review this game</button><button data-a="again">New game</button><button data-a="home">Home</button>`:`<div class="row"><button id="tb">Take back</button><button id="rs">Resign</button></div>`);
+  if($("#rvw"))$("#rvw").onclick=()=>review(S.games.length-1);
+  if($("#tb"))$("#tb").onclick=()=>{if(G.busy||G.c.turn()!=="w")return;G.c.undo();G.c.undo();G.sel=null;gameDraw("Your move.")};
+  if($("#rs"))$("#rs").onclick=()=>{if(!G.busy&&confirm("Resign this game?"))endGame("Loss")}}
+async function gameTap(s){if(G.busy||G.over||G.c.turn()!=="w")return;const c=G.c;
+  if(!G.sel){const p=c.get(s);if(p&&p.color==="w"){G.sel=s;gameDraw("Your move.")}return}
+  const f=G.sel;G.sel=null;const m=c.moves({verbose:true}).find(m=>m.from===f&&m.to===s);if(!m){gameDraw("Your move.");return}
+  c.move({from:f,to:s,promotion:"q"});if(c.game_over()){endGame();return}
+  G.busy=true;gameDraw("The engine is thinking…");const lv=LV[G.v],r=await ev(c.fen(),lv[2],lv[1]);if(onTap!==gameTap||!G)return;let u=r.best;
+  if(Math.random()<lv[3]){const ms=c.moves({verbose:true}),x=ms[Math.floor(Math.random()*ms.length)];u=x.from+x.to+(x.promotion||"")}
+  c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.busy=false;if(c.game_over())endGame();else gameDraw(c.in_check()?"You are in check.":"Your move.")}
+function endGame(forced){const c=G.c;let res=forced||(c.in_checkmate()?(c.turn()==="b"?"Win":"Loss"):"Draw");G.over=true;
+  S.games.push({sans:c.history(),col:"w",res,d:day(),lv:G.v,rv:null});S.games=S.games.slice(-15);S.xp+={Win:30,Draw:15,Loss:5}[res];if(!S.days.includes(day()))S.days.push(day());save();
+  gameDraw(res==="Win"?"Checkmate. You win! +30 XP":res==="Draw"?"Draw. +15 XP":"You lost this one. +5 XP. Review it to learn why.")}
+/* ---------- review ---------- */
+let RV={items:[]};
+function games(){onTap=null;hud();$("#m").innerHTML=`<h1>🔍 My games</h1>`+(S.games.length?S.games.map((g,i)=>[g,i]).reverse().map(([g,i])=>`<div class="card"><b>${g.res}</b> · ${g.d} · ${g.sans.length>>1} moves · ${LV[g.lv||0][0]}<button data-r="${i}">${g.rv==null?"Review this game":"Review again ("+g.rv+" mistakes found)"}</button></div>`).join(""):`<p class="mute">No games yet. Play the engine first.</p>`)+`<button data-a="home">‹ Home</button>`}
+async function review(i){const g=S.games[i];if(!g)return;onTap=null;
+  const all=await analyse(g,g.col||"w",(k,n)=>{$("#m").innerHTML=`<h1>Reviewing…</h1><div class="bar"><i style="width:${100*k/n}%"></i></div><p class="mute">Stockfish is checking every move on your phone. Keep this screen open.</p>`});
+  const ser=all.filter(x=>x.kind!=="inaccuracy");g.rv=ser.length;ser.forEach(x=>{S.stats.T[x.type]=(S.stats.T[x.type]||0)+1;S.stats.P[x.phase]=(S.stats.P[x.phase]||0)+1;if(!S.q.some(y=>y.fen===x.fen))S.q.push(Object.assign({box:0,due:day()},x))});S.q=S.q.slice(-100);save();RV={items:ser};
+  $("#m").innerHTML=`<h1>Game review</h1><p>${ser.length?ser.length+" serious mistake"+(ser.length===1?"":"s")+" found.":"No serious mistakes. Well played!"}</p>`+ser.slice(0,6).map(x=>`<div class="card">Move ${x.n}: you played <b>${esc(x.played)}</b>, better was <b>${esc(x.bestSan)}</b><br><span class="mute">${esc(x.type)} · ${x.phase}</span></div>`).join("")+(ser.length?`<button class="go" data-a="practice">Practice these positions</button>`:"")+`<button data-a="home">Done</button>`}
+/* ---------- home ---------- */
+function home(){hud();onTap=null;const d=due().length,nx=LES.findIndex(l=>!S.done[l[0]]),dn=LES.filter(l=>S.done[l[0]]).length;
+  $("#m").innerHTML=`<h1>♟ Chess coach</h1><div class="card"><b>Daily goal</b> · ${goalN()} of 5 correct<div class="bar"><i style="width:${Math.min(100,goalN()*20)}%"></i></div></div><h2>Learning path</h2><p class="mute">${dn} of ${LES.length} lessons complete · ${PUZ.length} puzzles</p>`+
+  LES.map((l,i)=>`<button class="${i===nx?"go":""}" data-l="${l[0]}">${S.done[l[0]]?"✅":l[2]} ${l[1]}</button>`).join("")+
+  `<div class="card"><h2>Play and improve</h2><button data-a="play">♟ Play the engine</button><button data-a="games">🔍 Review my games (${S.games.length})</button><button data-a="weak" ${d?"":"disabled"}>🔁 Practice weak spots (${d} due)</button></div>`+planCard()}
+home();
+</script></body></html>

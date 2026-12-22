@@ -64,6 +64,7 @@ function home(){
  app.insertAdjacentHTML('beforeend','<h2>Chess</h2>');
  PUZ.forEach((p,i)=>add((save.done['c'+i]?'✅ ':'')+p[0],()=>puzzle(i)));
  add('Play against the fox',play);
+ add('♟ Chess coach: play the engine, review games, train',()=>{location.href='chess.html'});
 }
 function lesson(name){
  const all=FR[name].split('|').map(s=>s.split('=')), queue=mix(all);
