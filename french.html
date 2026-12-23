@@ -26,6 +26,7 @@ button{cursor:pointer}
 #board button.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 #board button.sel{box-shadow:inset 0 0 0 4px var(--fox)}
 #board button.hint{box-shadow:inset 0 0 0 4px var(--ok)}
+#board button{position:relative;font-family:'Apple Symbols','Segoe UI Symbol','DejaVu Sans',sans-serif;font-variant-emoji:text}
 </style>
 </head>
 <body>
@@ -118,6 +119,8 @@ function board(g,onMove){
     if(targets.includes(sq)){const m=g.move({from,to:sq,promotion:'q'});from=null;draw();onMove(m,draw)}
     else{from=p&&p.color==='w'?sq:null;draw()}
    };
+   if(f===0){const i=document.createElement('i');i.textContent=8-r;i.style.cssText='position:absolute;left:2px;top:2px;font:700 10px/1 system-ui;color:#3a2c1c;opacity:.75;pointer-events:none';b.append(i)}
+   if(r===7){const i=document.createElement('i');i.textContent='abcdefgh'[f];i.style.cssText='position:absolute;right:2px;bottom:2px;font:700 10px/1 system-ui;color:#3a2c1c;opacity:.75;pointer-events:none';b.append(i)}
    el.append(b);
   }));
  }
