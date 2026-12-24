@@ -15,7 +15,7 @@ button{cursor:pointer;font-weight:600}.go{background:var(--go);border-color:var(
 .card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(70,45,10,.14)}.mute{color:var(--mute);font-size:14px}
 .bar{height:8px;background:var(--s1);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--go)}
 #bd{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;margin:10px 0}
-#bd button{aspect-ratio:1;padding:0;margin:0;border:0;border-radius:0;font-size:clamp(22px,8vw,38px);line-height:1;position:relative;font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans",sans-serif;font-variant-emoji:text}.co{position:absolute;font:700 10px/1 system-ui,sans-serif;color:#3a2c1c;opacity:.75;pointer-events:none}.co.r{left:2px;top:2px}.co.f{right:2px;bottom:2px}
+#bd button{aspect-ratio:1;padding:0;margin:0;border:0;border-radius:0;font-size:clamp(22px,8vw,38px);line-height:1;position:relative;font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans",sans-serif;font-variant-emoji:text}.co{position:absolute;font:700 10px/1 system-ui,sans-serif;color:#3a2c1c;opacity:.75;pointer-events:none}.hint::after{content:"";position:absolute;width:30%;height:30%;left:35%;top:35%;border-radius:50%;background:rgba(30,30,30,.4)}.lm{box-shadow:inset 0 0 0 3px rgba(240,184,74,.95)}.co.r{left:2px;top:2px}.co.f{right:2px;bottom:2px}
 .l{background:var(--s1)}.d{background:var(--s2)}.sel{outline:3px solid var(--br);outline-offset:-3px}.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.k{color:#1a1a1a}
 .ok{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}.row{display:flex;gap:8px}.row>*{flex:1}
 
@@ -162,8 +162,8 @@ function planCard(){const T=S.stats.T,k=Object.keys(T).sort((a,b)=>T[b]-T[a]).sl
   return `<div class="card"><h2>Your study plan</h2>`+Object.keys(T).map(x=>`<div>${esc(x)}: <b>${T[x]}</b></div>`).join("")+`<p><b>Focus on:</b></p>`+k.map(x=>`<p>• <b>${esc(x)}:</b> ${PLAN[x]}</p>`).join("")+(S.stats.P.endgame>=3?`<p>• <b>endgames:</b> Convert won positions slowly: keep your king safe and trade pieces when ahead.</p>`:"")+`</div>`}
 /* ---------- board ---------- */
 let onTap=null;
-function boardHtml(fen,sel,flip){const b=new Chess(fen).board(),o=[];
-  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const R=flip?7-r:r,F=flip?7-f:f,p=b[R][F],n="abcdefgh"[F]+(8-R);o.push(`<button class="${(R+F)%2?"d":"l"}${sel===n?" sel":""}" data-s="${n}" aria-label="${n}">${f===0?`<i class="co r">${8-R}</i>`:""}${r===7?`<i class="co f">${"abcdefgh"[F]}</i>`:""}<span class="${p?(p.color==="w"?"w":"k"):""}">${p?"♚♛♜♝♞♟"["kqrbnp".indexOf(p.type)]+"\uFE0E":""}</span></button>`)}
+function boardHtml(fen,sel,flip,last){const cc=new Chess(fen),b=cc.board(),o=[],tg=sel?cc.moves({square:sel,verbose:true}).map(m=>m.to):[];
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const R=flip?7-r:r,F=flip?7-f:f,p=b[R][F],n="abcdefgh"[F]+(8-R);o.push(`<button class="${(R+F)%2?"d":"l"}${sel===n?" sel":""}${tg.includes(n)?" hint":""}${last&&(last[0]===n||last[1]===n)?" lm":""}" data-s="${n}" aria-label="${n}">${f===0?`<i class="co r">${8-R}</i>`:""}${r===7?`<i class="co f">${"abcdefgh"[F]}</i>`:""}<span class="${p?(p.color==="w"?"w":"k"):""}">${p?"♚♛♜♝♞♟"["kqrbnp".indexOf(p.type)]+"\uFE0E":""}</span></button>`)}
   return `<div id="bd">${o.join("")}</div>`}
 $("#m").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.s!=null){if(onTap)onTap(d.s);return}
@@ -177,16 +177,16 @@ function lesson(k){const L=LES.find(l=>l[0]===k),it=PUZ.filter(p=>p.li===k);if(L
 function startRun(items,mode,li){if(!items.length)return;T={it:items,i:0,ok:0,hearts:mode==="lesson"?3:99,sel:null,res:null,mode,li,busy:false};onTap=runTap;runDraw()}
 function runDraw(){hud();const x=T.it[T.i],flip=new Chess(x.fen).turn()==="b";
   $("#m").innerHTML=`<div class="row"><span>${T.mode==="lesson"?"❤️".repeat(T.hearts):"Practice"}</span><span style="text-align:right">${T.i+1} / ${T.it.length}</span></div><div class="bar"><i style="width:${100*T.i/T.it.length}%"></i></div>
-  <h2>${esc(x.title||"Find the better move")}</h2><p class="mute">${flip?"Black":"White"} to move. ${esc(x.tip||("You played "+x.played+" in a game ("+x.type+"). Find the better move."))}</p>${boardHtml(x.fen,T.sel,flip)}${x.quiz&&!T.res?x.quiz.map((o,k)=>`<button data-o="${k}">${esc(o)}</button>`).join(""):""}<p id="fb">${T.res||""}</p>`+
-  (T.res?`<button class="go" id="nx">${T.i+1>=T.it.length||T.hearts<1?"Finish":"Next"}</button>`:`<button id="sh">Show the answer</button>`);
-  if($("#sh"))$("#sh").onclick=()=>fin(false,true);if($("#nx"))$("#nx").onclick=()=>{T.i++;T.res=null;if(T.i>=T.it.length||T.hearts<1)runDone();else runDraw()}}
+  <h2>${esc(x.title||"Find the better move")}</h2><p class="mute">${flip?"Black":"White"} to move. ${esc(x.tip||("You played "+x.played+" in a game ("+x.type+"). Find the better move."))}</p>${boardHtml(T.after||x.fen,T.sel,flip,T.last)}${x.quiz&&!T.res?x.quiz.map((o,k)=>`<button data-o="${k}">${esc(o)}</button>`).join(""):""}<p id="fb">${T.res||""}</p>`+
+  (T.res?(!T.good&&!T.showed?`<button id="bm">▶ Show the better move</button>`:"")+`<button class="go" id="nx">${T.i+1>=T.it.length||T.hearts<1?"Finish":"Next"}</button>`:`<button id="sh">Show the answer</button>`);
+  if($("#sh"))$("#sh").onclick=()=>fin(false,true);if($("#bm"))$("#bm").onclick=()=>{showBest(x);runDraw()};if($("#nx"))$("#nx").onclick=()=>{T.i++;T.res=null;T.after=null;T.last=null;T.showed=false;if(T.i>=T.it.length||T.hearts<1)runDone();else runDraw()}}
+function showBest(x){const c=new Chess(x.fen),m=c.move({from:x.best.slice(0,2),to:x.best.slice(2,4),promotion:x.best[4]});if(m){T.after=c.fen();T.last=[m.from,m.to];T.showed=true}}
 async function runTap(s){if(T.busy||T.res||T.it[T.i].quiz)return;const x=T.it[T.i],c=new Chess(x.fen);
   if(!T.sel){const p=c.get(s);if(p&&p.color===c.turn()){T.sel=s;runDraw()}return}
   const f=T.sel;T.sel=null;const m=c.moves({verbose:true}).find(m=>m.from===f&&m.to===s);if(!m){runDraw();return}
-  const u=f+s+(m.promotion||"");if(u===x.best){fin(true);return}
-  c.move(m);if(c.in_checkmate()){fin(true);return}
-  T.busy=true;$("#fb").textContent="Checking your move…";const r=await ev(c.fen(),150);T.busy=false;fin(x.bs+r.s<=60)}
-function fin(good,gaveUp){const x=T.it[T.i];let q=S.q.find(y=>y.fen===x.fen);
+  const u=f+s+(m.promotion||"");c.move(m);T.after=c.fen();T.last=[f,s];if(u===x.best||c.in_checkmate()){fin(true);return}
+  T.busy=true;runDraw();$("#fb").textContent="Checking your move…";const r=await ev(c.fen(),150);T.busy=false;fin(x.bs+r.s<=60)}
+function fin(good,gaveUp){const x=T.it[T.i];T.good=good;if(gaveUp||x.quiz)showBest(x);let q=S.q.find(y=>y.fen===x.fen);
   if(good){T.ok++;credit();if(q){q.box=Math.min(5,q.box+1);q.due=inDays(BOX[q.box])}}
   else{T.hearts--;if(q){q.box=0;q.due=day()}else S.q.push({fen:x.fen,best:x.best,bestSan:x.bestSan,bs:x.bs,title:x.title,tip:x.tip,played:x.played||"",type:x.type||"puzzle",phase:x.phase||"",box:0,due:day()});S.q=S.q.slice(-100)}
   save();T.res=(good?`<span class="ok">Correct! +10 XP.</span> `:`<span class="no">${gaveUp?"Here is the answer.":"Not quite."}</span> `)+`The best move was <b>${esc(x.bestSan)}</b> (${x.best.slice(0,2)} to ${x.best.slice(2,4)}).${x.why?" "+esc(x.why):""}`;runDraw()}
@@ -196,17 +196,17 @@ function runDone(){const lost=T.hearts<1,win=T.mode==="lesson"&&!lost;if(win){S.
 let G=null;
 function playMenu(){onTap=null;G=null;$("#m").innerHTML=`<h1>♟ Play the engine</h1><p class="mute">You play White. Finish the game, then review it to find your mistakes.</p>`+LV.map((l,i)=>`<button ${i===1?'class="go"':""} data-v="${i}">${l[0]}</button>`).join("")+`<button data-a="home">‹ Home</button>`}
 function startGame(v){G={c:new Chess(),v,sel:null,busy:false,over:false};onTap=gameTap;gameDraw("Your move. Tap a white piece.")}
-function gameDraw(msg){hud();$("#m").innerHTML=`<h2>${LV[G.v][0]}</h2>${boardHtml(G.c.fen(),G.sel,false)}<p id="fb">${msg}</p>`+(G.over?`<button class="go" id="rvw">🔍 Review this game</button><button data-a="again">New game</button><button data-a="home">Home</button>`:`<div class="row"><button id="tb">Take back</button><button id="rs">Resign</button></div>`);
+function gameDraw(msg){hud();$("#m").innerHTML=`<h2>${LV[G.v][0]}</h2>${boardHtml(G.c.fen(),G.sel,false,G.last)}<p id="fb">${msg}</p>`+(G.over?`<button class="go" id="rvw">🔍 Review this game</button><button data-a="again">New game</button><button data-a="home">Home</button>`:`<div class="row"><button id="tb">Take back</button><button id="rs">Resign</button></div>`);
   if($("#rvw"))$("#rvw").onclick=()=>review(S.games.length-1);
-  if($("#tb"))$("#tb").onclick=()=>{if(G.busy||G.c.turn()!=="w")return;G.c.undo();G.c.undo();G.sel=null;gameDraw("Your move.")};
+  if($("#tb"))$("#tb").onclick=()=>{if(G.busy||G.c.turn()!=="w")return;G.c.undo();G.c.undo();G.sel=null;G.last=null;gameDraw("Your move.")};
   if($("#rs"))$("#rs").onclick=()=>{if(!G.busy&&confirm("Resign this game?"))endGame("Loss")}}
 async function gameTap(s){if(G.busy||G.over||G.c.turn()!=="w")return;const c=G.c;
   if(!G.sel){const p=c.get(s);if(p&&p.color==="w"){G.sel=s;gameDraw("Your move.")}return}
   const f=G.sel;G.sel=null;const m=c.moves({verbose:true}).find(m=>m.from===f&&m.to===s);if(!m){gameDraw("Your move.");return}
-  c.move({from:f,to:s,promotion:"q"});if(c.game_over()){endGame();return}
+  c.move({from:f,to:s,promotion:"q"});G.last=[f,s];if(c.game_over()){endGame();return}
   G.busy=true;gameDraw("The engine is thinking…");const lv=LV[G.v],r=await ev(c.fen(),lv[2],lv[1]);if(onTap!==gameTap||!G)return;let u=r.best;
   if(Math.random()<lv[3]){const ms=c.moves({verbose:true}),x=ms[Math.floor(Math.random()*ms.length)];u=x.from+x.to+(x.promotion||"")}
-  c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.busy=false;if(c.game_over())endGame();else gameDraw(c.in_check()?"You are in check.":"Your move.")}
+  const em=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});if(em)G.last=[em.from,em.to];G.busy=false;if(c.game_over())endGame();else gameDraw(c.in_check()?"You are in check.":"Your move.")}
 function endGame(forced){const c=G.c;let res=forced||(c.in_checkmate()?(c.turn()==="b"?"Win":"Loss"):"Draw");G.over=true;
   S.games.push({sans:c.history(),col:"w",res,d:day(),lv:G.v,rv:null});S.games=S.games.slice(-15);S.xp+={Win:30,Draw:15,Loss:5}[res];if(!S.days.includes(day()))S.days.push(day());save();
   gameDraw(res==="Win"?"Checkmate. You win! +30 XP":res==="Draw"?"Draw. +15 XP":"You lost this one. +5 XP. Review it to learn why.")}
@@ -219,8 +219,8 @@ const DRL=[["King and queen: checkmate","4k3/8/8/8/8/8/8/Q3K3 w - - 0 1","mate",
 ["Pawn: escort it with the king","7k/8/5K2/8/6P1/8/8/8 w - - 0 1","promote","Use your king to take away the enemy king's squares, then push the pawn to the end."]];
 let D=null;
 function startDrill(i){D={i,c:new Chess(DRL[i][1]),sel:null,busy:false,over:false};onTap=drillTap;drillDraw("Your move. You are White.")}
-function drillDraw(msg){hud();const d=DRL[D.i];$("#m").innerHTML=`<h2>${d[0]}</h2><p class="mute">${d[3]}</p>${boardHtml(D.c.fen(),D.sel,false)}<p id="fb">${msg}</p>`+(D.over?`<button class="go" data-a="drills">More drills</button><button data-e="${D.i}">Try again</button>`:`<div class="row"><button id="dtb">Take back</button><button data-a="home">Quit</button></div>`);
-  if($("#dtb"))$("#dtb").onclick=()=>{if(D.busy||D.c.turn()!=="w")return;D.c.undo();D.c.undo();D.sel=null;drillDraw("Your move.")}}
+function drillDraw(msg){hud();const d=DRL[D.i];$("#m").innerHTML=`<h2>${d[0]}</h2><p class="mute">${d[3]}</p>${boardHtml(D.c.fen(),D.sel,false,D.last)}<p id="fb">${msg}</p>`+(D.over?`<button class="go" data-a="drills">More drills</button><button data-e="${D.i}">Try again</button>`:`<div class="row"><button id="dtb">Take back</button><button data-a="home">Quit</button></div>`);
+  if($("#dtb"))$("#dtb").onclick=()=>{if(D.busy||D.c.turn()!=="w")return;D.c.undo();D.c.undo();D.sel=null;D.last=null;drillDraw("Your move.")}}
 function drillEnd(win,msg){D.over=true;if(win&&!S.done["e"+D.i]){S.done["e"+D.i]=1;S.xp+=25;msg+=" +25 XP"}if(win&&!S.days.includes(day()))S.days.push(day());save();drillDraw(msg)}
 function drillCheck(){const c=D.c,g=DRL[D.i][2];if(c.in_checkmate())return drillEnd(c.turn()==="b","Checkmate!"),true;
   if(g==="promote"&&/Q/.test(c.fen().split(" ")[0]))return drillEnd(true,"The pawn became a queen. Well done!"),true;
@@ -229,8 +229,8 @@ function drillCheck(){const c=D.c,g=DRL[D.i][2];if(c.in_checkmate())return drill
 async function drillTap(s){if(D.busy||D.over||D.c.turn()!=="w")return;const c=D.c;
   if(!D.sel){const p=c.get(s);if(p&&p.color==="w"){D.sel=s;drillDraw("Your move.")}return}
   const f=D.sel;D.sel=null;const m=c.moves({verbose:true}).find(m=>m.from===f&&m.to===s);if(!m){drillDraw("Your move.");return}
-  c.move({from:f,to:s,promotion:"q"});if(drillCheck())return;D.busy=true;drillDraw("The engine is defending…");
-  const r=await ev(c.fen(),200,20);if(onTap!==drillTap||!D)return;c.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]||"q"});D.busy=false;if(!drillCheck())drillDraw(c.in_check()?"You are in check.":"Your move.")}
+  c.move({from:f,to:s,promotion:"q"});D.last=[f,s];if(drillCheck())return;D.busy=true;drillDraw("The engine is defending…");
+  const r=await ev(c.fen(),200,20);if(onTap!==drillTap||!D)return;const dm=c.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]||"q"});if(dm)D.last=[dm.from,dm.to];D.busy=false;if(!drillCheck())drillDraw(c.in_check()?"You are in check.":"Your move.")}
 /* ---------- review ---------- */
 let RV={items:[]};
 function games(){onTap=null;hud();$("#m").innerHTML=`<h1>🔍 My games</h1>`+(S.games.length?S.games.map((g,i)=>[g,i]).reverse().map(([g,i])=>`<div class="card"><b>${g.res}</b> · ${g.d} · ${g.sans.length>>1} moves · ${LV[g.lv||0][0]}<button data-r="${i}">${g.rv==null?"Review this game":"Review again ("+g.rv+" mistakes found)"}</button></div>`).join(""):`<p class="mute">No games yet. Play the engine first.</p>`)+`<button data-a="home">‹ Home</button>`}
