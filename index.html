@@ -328,6 +328,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <button class="go" id="mic" style="width:100%">Start listening</button>
     <div class="row2 sm2"><button id="lo">Save lowest</button><button id="hib">Save highest</button></div>
     <small id="rng" style="display:block;margin-top:10px"></small>
+    <div id="vp_r"></div>
   </div>
   <div class="card" id="vxcard"><h3>Clear voice lab</h3><p class="mute" style="margin:0 0 8px">Sound clearer, not only in tune. The tests listen through the microphone and show what to work on.</p>
     <button class="lrow" id="courseopen"><span class="li">🎓</span><span class="lt2"><b>12-week singing course</b><small>Short guided lessons, three days a week</small></span><span class="chev">›</span></button>
@@ -338,9 +339,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <button class="lrow" data-vx="open" data-v="words"><span class="li">🗣</span><span class="lt2"><b>Clear words</b><small>Vowels, consonants, endings</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="take"><span class="li">📼</span><span class="lt2"><b>Weekly voice take</b><small>Record and compare over time</small></span><span class="chev">›</span></button></div>
   <div class="card" id="vvcard"><h3>🎬 Singing video lessons</h3><p class="mute" style="margin:0 0 8px">Pick a topic, then tap a video to play it here.</p><div id="vvbody"></div></div>
-  <div class="card"><h3>Hear a note</h3><div class="row2 sm2"><select id="pnotes"></select><button id="pplay">▶ Play</button></div></div>
+  <div class="card"><h3>Hear a note</h3><div class="row2 sm2"><select id="pnotes"></select><button id="pplay">▶ Play</button></div><div id="vp_n"></div></div>
   <details class="card"><summary><h3>5-minute warm-up</h3><span>＋</span></summary>
-    <ol><li>Breathe in for 4, out on a steady 'sss' for 10.</li><li>Lip trills, sliding gently up and down.</li><li>Hum a five-note scale, up a semitone each time.</li><li>Sing 'ah' on the same scale, then back down.</li><li>Sing a verse of a song quietly.</li></ol></details>
+    <ol><li>Breathe in for 4, out on a steady 'sss' for 10.</li><li>Lip trills, sliding gently up and down.</li><li>Hum a five-note scale, up a semitone each time.</li><li>Sing 'ah' on the same scale, then back down.</li><li>Sing a verse of a song quietly.</li></ol><div id="vp_w"></div></details>
 </section>
 
 <section id="prog">
@@ -1036,8 +1037,15 @@ phrasing:[["WxN4FkNohxo","Techniques for singing with emotion"],["QLw2SmRpy8M","
 proj5:[["tMz9EKiLoFo","Overcome performance anxiety in singing"],["UyjaBVJd-Qk","10 tips to overcome stage fright"]]};
 
 const VVT=[["warmup","Warm-up"],["breath","Breathing"],["vcare","Voice care"],["pitch","Pitch"],["range","Range"],["tone","Tone and vowels"],["phrasing","Phrasing"],["proj5","Performing"],["singstrum","Sing and strum"]];let vvk="warmup";
-function renderVV(){const el=$("#vvbody");if(!el)return;el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${VVT.map(t=>`<button class="chp${t[0]===vvk?" on":""}" data-vk="${t[0]}" style="width:auto;min-height:40px;padding:6px 12px;font-size:14px">${t[1]}</button>`).join("")}</div><div id="vvp"></div>`+VIDS[vvk].map(v=>`<button data-vv="${v[0]}" style="width:100%;margin-bottom:6px;text-align:left">▶ ${v[1]}</button>`).join("")}
+function renderVV(){const el=$("#vvbody");if(!el)return;if($("#vp_r")){$("#vp_r").innerHTML=vidPanel("vr",["range","pitch"]);$("#vp_n").innerHTML=vidPanel("vn",["pitch"]);$("#vp_w").innerHTML=vidPanel("vw",["warmup","breath"])}el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${VVT.map(t=>`<button class="chp${t[0]===vvk?" on":""}" data-vk="${t[0]}" style="width:auto;min-height:40px;padding:6px 12px;font-size:14px">${t[1]}</button>`).join("")}</div><div id="vvp"></div>`+VIDS[vvk].map(v=>`<button data-vv="${v[0]}" style="width:100%;margin-bottom:6px;text-align:left">▶ ${v[1]}</button>`).join("")}
 $("#vvcard").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.vk){vvk=b.dataset.vk;renderVV();return}if(b.dataset.vv){$("#vvp").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.vv}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${b.dataset.vv}">Open this video on YouTube</a>`}};
+
+function playPv(v){const p=v.split("|"),box=document.querySelector('.vbox[data-i="'+p[0]+'"]');if(box)box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${p[1]}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:8px"></iframe><a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${p[1]}">Open this video on YouTube</a>`}
+function vidPanel(id,keys){const L=[];keys.forEach(k=>(VIDS[k]||[]).forEach(v=>{if(!L.some(y=>y[0]===v[0]))L.push(v)}));if(!L.length)return "";
+  return `<details class="fold" data-k="vp${id}"><summary><b>🎬 Watch</b><small>${L.length} videos</small><span class="chev2">›</span></summary><div class="fb2"><div class="vbox" data-i="${id}"></div>${L.map(v=>`<button data-pv="${id}|${v[0]}" style="width:100%;margin-bottom:6px;text-align:left">▶ ${v[1]}</button>`).join("")}</div></details>`}
+const VXVID={"Release":["warmup","vcare"],"Breath":["breath"],"Lip trills":["warmup"],"Hum and 'ng'":["warmup"],"'Ah' slides":["warmup","tone"],"Clean vowels":["tone"],"Sing a verse":["phrasing","tone"]};
+const VXPG={steady:["breath","tone"],phrase:["phrasing","tone"],words:["tone"],take:["phrasing","proj5"]};
+$("#voice").addEventListener("click",e=>{const b=e.target.closest("[data-pv]");if(b)playPv(b.dataset.pv)});
 const defOpen=id=>new Set(["look","chk"].concat(VIDS[id]?["v"+id]:[]));
 const VOICEVID_UNUSED={vcare:["Best vocal warm-ups to do when you're sick","Singing Tutorial: How to Cool Down Your Voice"],breath:["7 Best Breathing Exercises for Singing","Diaphragm Breathing for Singing (Belly Breathing)"],warmup:["Vocal Warm Ups for Singing: The 7 BEST Exercises","Diction Exercises for Singers"],pitch:["Singing Lesson: What to Do If You're Singing Flat","Singing Lesson: Improve Your Pitch & Fix Sharp Singing","Introduction to Ear Training"],range:["How to Find Your Vocal Range | Vocal Range Test","An Intro to Voice Types for Male & Female Singers"],singstrum:["How to sing and play guitar at the same time","How to Practice Singing: Tips for Your Daily Routine"],tone:["Chest Voice vs. Head Voice","Singing Lesson: How to Sing Better (Almost) Instantly"],phrasing:["Singing Lesson: What Should I Do With My Hands & Body While Singing?","How to Have Stage Presence (for Singers)"],proj5:["How to Overcome Stage Fright When Singing","How to Practice Singing: Tips for Your Daily Routine"]};
 const yts=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
@@ -1157,7 +1165,7 @@ function pgClick(e){const b=e.target.closest("button");if(!b)return;const d=b.da
   if(d.cskip!=null){skipChallenge(+d.cskip);return}
   if(d.go){show(d.go);return}
   if(d.chk){const p=d.chk.split("|");openCheck(p[0],+p[1]);return}
-  if(d.pv){const p=d.pv.split("|"),box=document.querySelector('.vbox[data-i="'+p[0]+'"]');if(box)box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${p[1]}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${p[1]}">Open this video on YouTube</a>`;return}
+  if(d.pv){playPv(d.pv);return}
   if(d.play!=null){document.querySelector('.vbox[data-i="'+d.play+'"]').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${S.vid[d.play]||VIDEOS[d.play]}?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return}
   if(d.save!=null){const i=$("#v"+d.save),m=i.value.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);
     if(!m){i.value="";i.placeholder="That is not a YouTube link";return}S.vid[d.save]=m[1];save();refreshLearn();return}
@@ -1642,9 +1650,9 @@ const VXW=[["Release",30,"Roll your shoulders back. Open your jaw as if to yawn,
  ["'Ah' slides",45,"Slide up and down on 'ah', softly. Keep the jaw loose and the sound easy.",0],
  ["Clean vowels",45,"Sing ee, eh, ah, oh, oo on one note. Keep the same tall mouth, only the lips and tongue change.",0],
  ["Sing a verse",60,"Sing a verse of a song quietly, with the same relaxed feeling. Finish each phrase with the vowel, not the consonant.",0]];
-function vxWu(){const w=VX.wu;if(!w)return `<p class="mute">About ${Math.round(VXW.reduce((a,s)=>a+s[1],0)/60)} minutes. Seven short steps with timers. Stand up if you can.</p><ol class="vxs">${VXW.map(s=>`<li><b>${s[0]}</b> <small>${s[1]} s</small></li>`).join("")}</ol><button class="go" data-vx="wu" data-v="start" style="width:100%">Start warm-up</button>${S.vwu?`<small class="mute" style="display:block;margin-top:8px">Done ${S.vwu} time${S.vwu===1?"":"s"} so far.</small>`:""}`;
+function vxWu(){const w=VX.wu;if(!w)return `<p class="mute">About ${Math.round(VXW.reduce((a,s)=>a+s[1],0)/60)} minutes. Seven short steps with timers. Stand up if you can.</p><ol class="vxs">${VXW.map(s=>`<li><b>${s[0]}</b> <small>${s[1]} s</small></li>`).join("")}</ol><button class="go" data-vx="wu" data-v="start" style="width:100%">Start warm-up</button>${vidPanel("vs",["warmup","breath"])}${S.vwu?`<small class="mute" style="display:block;margin-top:8px">Done ${S.vwu} time${S.vwu===1?"":"s"} so far.</small>`:""}`;
   if(w.done)return `<div class="vxbig"><span>✓</span><small>Warm-up complete. Your voice is ready. Try the steady note test now.</small></div><button class="go" data-vx="open" data-v="steady" style="width:100%">Steady note test</button>`;
-  const s=VXW[w.i];return `<div class="vxdots">${VXW.map((x,i)=>`<i class="${i<w.i?"d":i===w.i?"n":""}"></i>`).join("")}</div><small class="mute">Step ${w.i+1} of ${VXW.length}</small><h3 style="margin:2px 0 6px">${s[0]}</h3><p>${s[2]}</p><div class="vxbig"><b id="vxwt">${fmt(Math.ceil(w.t))}</b><small id="vxcue">${s[3]?"":" "}</small></div><div class="pbar"><i id="vxwb" style="width:${100*(1-w.t/s[1])}%"></i></div><div class="row2 sm2" style="margin-top:12px"><button data-vx="wu" data-v="prev">‹ Back</button><button data-vx="wu" data-v="pause">${w.p?"▶ Resume":"⏸ Pause"}</button><button data-vx="wu" data-v="next">Skip ›</button></div>`}
+  const s=VXW[w.i];return `<div class="vxdots">${VXW.map((x,i)=>`<i class="${i<w.i?"d":i===w.i?"n":""}"></i>`).join("")}</div><small class="mute">Step ${w.i+1} of ${VXW.length}</small><h3 style="margin:2px 0 6px">${s[0]}</h3><p>${s[2]}</p><div class="vxbig"><b id="vxwt">${fmt(Math.ceil(w.t))}</b><small id="vxcue">${s[3]?"":" "}</small></div><div class="pbar"><i id="vxwb" style="width:${100*(1-w.t/s[1])}%"></i></div><div class="row2 sm2" style="margin-top:12px"><button data-vx="wu" data-v="prev">‹ Back</button><button data-vx="wu" data-v="pause">${w.p?"▶ Resume":"⏸ Pause"}</button><button data-vx="wu" data-v="next">Skip ›</button></div>${vidPanel("vs"+w.i,VXVID[s[0]]||["warmup"])}`}
 function vxWuStep(i){const w=VX.wu;w.i=i;w.t=VXW[i][1];pgRefresh()}
 function vxWuTick(){const w=VX.wu;if(!w||!$("#vxwb")){clearInterval(VX.wti);VX.wti=null;return}if(w.p)return;
   w.t-=.25;w.el=(w.el||0)+.25;const s=VXW[w.i];
@@ -1663,10 +1671,10 @@ async function vxFillTakes(){const e=$("#vxrl");if(!e)return;vxUrls.forEach(u=>{
   $("#vxrl").innerHTML=(l.length>1?`<button data-vx="hear" style="width:100%;margin-bottom:10px">▶ Hear the first, then the latest</button>`:"")+l.slice().reverse().map(r=>{const u=URL.createObjectURL(r.blob);vxUrls.push(u);return `<div class="vxtk"><small>${r.d} · ${r.label}</small><audio controls preload="none" src="${u}" class="vxau"></audio></div>`}).join("")}
 function vxHear(){const a=[...document.querySelectorAll(".vxau")];if(a.length<2)return;a.forEach(x=>{x.pause();x.currentTime=0});const first=a[a.length-1],last=a[0];first.onended=()=>{last.play()};first.play()}
 function vxPage(k){if(VX.pg!==k){VX.pg=k;VX.ph="idle";VX.res=null}
-  if(k==="steady"||k==="phrase")return `<div class="lp">${vxTest(k)}</div>`;
+  if(k==="steady"||k==="phrase")return `<div class="lp">${vxTest(k)}${VX.ph==="rec"||VX.ph==="count"?"":vidPanel("vt"+k,VXPG[k])}</div>`;
   if(k==="warm")return `<div class="lp">${vxWu()}</div>`;
-  if(k==="words")return `<div class="lp">${VXWORDS}</div>`;
-  setTimeout(vxFillTakes,30);return `<div class="lp">${VXTAKE}</div>`}
+  if(k==="words")return `<div class="lp">${VXWORDS}${vidPanel("vtw",VXPG.words)}</div>`;
+  setTimeout(vxFillTakes,30);return `<div class="lp">${VXTAKE}${vidPanel("vtt",VXPG.take)}</div>`}
 function vxAct(d,inpg){
   if(d.vx==="open"){const T={steady:"Steady note",phrase:"Sing a phrase",warm:"Guided warm-up",words:"Clear words",take:"Weekly voice take"};
     vxKill();VX.pg=null;VX.wu=null;
