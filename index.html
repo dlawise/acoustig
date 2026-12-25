@@ -264,7 +264,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .vxbig{text-align:center;margin:16px 0}.vxbig b,.vxbig>span{display:block;font:800 54px var(--rd)}.vxbig small{color:var(--mute)}.vxl{margin:8px 0 14px;padding-left:20px}.vxh{display:flex;gap:8px}.vxh div{flex:1;background:var(--s1);border-radius:12px;padding:8px;text-align:center}.vxh b{display:block;font:700 18px var(--rd)}
 .vxdots{display:flex;gap:6px;margin:4px 0}.vxdots i{flex:1;height:6px;border-radius:3px;background:var(--s2,#e5dcc8)}.vxdots i.d{background:var(--go)}.vxdots i.n{background:var(--brass)}.vxs{padding-left:20px}.vxtk{margin:8px 0}.vxau{width:100%;margin-top:4px}
 .sheet{margin:12px 0;font-size:17px;line-height:1.25}.sl2{display:flex;flex-wrap:wrap;margin:3px 0;white-space:pre}.sl2.np{display:block}.cw{display:inline-flex;flex-direction:column}.cw b{color:var(--brass);font:700 14px var(--rd);min-height:18px}.shd{font:700 13px var(--rd);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
-#vxcard .lrow{margin:6px 0;box-shadow:none}#pgb .lp>p{margin:10px 0}</style>
+#vxcard .lrow{margin:6px 0;box-shadow:none}#pgb .lp>p{margin:10px 0}.pacer{width:170px;height:170px;margin:8px auto;position:relative}
+.pacer i{position:absolute;inset:30px;border-radius:50%;background:var(--c);opacity:.4;animation:brp 14s ease-in-out infinite}
+.pacer .a,.pacer .b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 15px var(--rd)}
+.pacer .a{animation:lab1 14s linear infinite}.pacer .b{animation:lab2 14s linear infinite}
+@keyframes brp{0%{transform:scale(.8)}29%{transform:scale(1.6)}100%{transform:scale(.8)}}
+@keyframes lab1{0%,28%{opacity:1}29%,100%{opacity:0}}@keyframes lab2{0%,28%{opacity:0}29%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pacer i,.pacer .a,.pacer .b{animation:none}.pacer .b{opacity:0}}
+.vow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}.vow figure{margin:0;text-align:center}.vow svg{width:100%;height:auto;color:var(--ink)}.vow figcaption{font:700 13px var(--rd)}.vow small{display:block;font-size:11px;line-height:1.2}
+.vvp iframe,#vvp iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:8px}
+</style>
 </head>
 <body>
 <div id="sb"></div>
@@ -328,6 +337,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     <button class="lrow" data-vx="open" data-v="phrase"><span class="li">📜</span><span class="lt2"><b>Sing a phrase</b><small>Starts, endings and volume</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="words"><span class="li">🗣</span><span class="lt2"><b>Clear words</b><small>Vowels, consonants, endings</small></span><span class="chev">›</span></button>
     <button class="lrow" data-vx="open" data-v="take"><span class="li">📼</span><span class="lt2"><b>Weekly voice take</b><small>Record and compare over time</small></span><span class="chev">›</span></button></div>
+  <div class="card" id="vvcard"><h3>🎬 Singing video lessons</h3><p class="mute" style="margin:0 0 8px">Pick a topic, then tap a video to play it here.</p><div id="vvbody"></div></div>
   <div class="card"><h3>Hear a note</h3><div class="row2 sm2"><select id="pnotes"></select><button id="pplay">▶ Play</button></div></div>
   <details class="card"><summary><h3>5-minute warm-up</h3><span>＋</span></summary>
     <ol><li>Breathe in for 4, out on a steady 'sss' for 10.</li><li>Lip trills, sliding gently up and down.</li><li>Hum a five-note scale, up a semitone each time.</li><li>Sing 'ah' on the same scale, then back down.</li><li>Sing a verse of a song quietly.</li></ol></details>
@@ -466,7 +476,7 @@ const tabs=[["coach","🏠","Overview"],["learn","🏆","Learn"],["songs","🎵"
 const TOOLS=[["rhythm","🥁","Rhythm"],["fret","🎼","Notes"],["voice","🎤","Voice"],["tuner","🎚","Tuner"],["backing","🎶","Backing"],["capo","🧮","Capo"],["ear","👂","Chords"],["trainer","🧩","Trainer"],["drill","🔁","Drill"],["metro","⏱","Click"]];
 const TGRP=[["Practise",[["rhythm","🥁","Rhythm gym","Strumming patterns to play along with"],["drill","🔁","Change drill","Switch between two chords, faster and cleaner"],["metro","⏱","Metronome","A steady click at any speed"],["backing","🎶","Backing tracks","Play or solo over a chord loop"]]],
  ["Learn the guitar",[["trainer","🧩","Chord trainer","Major, minor, 7th, sus and barre chords"],["fret","🎼","Fretboard","Find every note on the neck"],["ear","👂","Chord finder","Play a chord and see its name"],["capo","🧮","Capo and key","Make songs easier to play"]]],
- ["Voice and tuning",[["tuner","🎚","Tuner","Tune to your own tuning"],["voice","🎤","Voice coach","Find your range and sing on pitch"]]],["Beyond guitar",[["french","🦊","French and chess","Daily lessons and puzzles"],["chess","♟","Chess coach","Find your mistakes, then train on them"]]]];
+ ["Voice and tuning",[["tuner","🎚","Tuner","Tune to your own tuning"],["voice","🎤","Voice coach","Find your range and sing on pitch"]]],["Beyond guitar",[["french","🦊","French","Daily words, listening and typing"],["chess","♟","Chess coach","Find your mistakes, then train on them"]]]];
 const isTool=id=>TOOLS.some(t=>t[0]===id);
 function renderHub(){$("#thubm").innerHTML=TGRP.map(g=>`<h3 class="tgh">${g[0]}</h3><div class="tgrid">`+g[1].map(t=>`<button class="tcard" data-t="${t[0]}"><span class="tci">${t[1]}</span><b>${t[2]}</b><small>${t[3]}</small></button>`).join("")+`</div>`).join("")}
 $("#thubm").onclick=e=>{const b=e.target.closest("button");if(b){if(b.dataset.t==="french")location.href="french.html";else if(b.dataset.t==="chess")location.href="chess.html";else show(b.dataset.t)}};
@@ -479,7 +489,7 @@ function show(id){pgClear();if(isTool(id)&&id!=="tuner"){S.rt=[id].concat((S.rt|
   $("#tbar").hidden=!isTool(id);if(isTool(id)){const T=TOOLS.find(t=>t[0]===id);$("#tbar").innerHTML=`<button data-t="tools" class="back">‹ All tools</button><span>${T[1]} ${T[2]}</span>`}
   if(id==="thub")renderHub();
   if(id!=="rhythm")stop(); if(id!=="voice")stopMic(); if(id!=="tuner")stopTuner(); if(id!=="backing")stopBacking(); if(id!=="fret")stopHunt(); if(id!=="ear")stopEar(); if(id!=="metro")stopMetro(); if(id!=="drill")drillStop();
-  if(id==="voice")rangeTxt(); if(id==="prog")renderProg(); if(id==="learn")renderLearn(true); if(id==="coach")renderToday();
+  if(id==="voice"){rangeTxt();renderVV()} if(id==="prog")renderProg(); if(id==="learn")renderLearn(true); if(id==="coach")renderToday();
   if(id==="songs")renderSongs(); if(id==="backing")renderBacking(); if(id==="tuner")renderTuner(); if(id==="ear")renderEar(); if(id==="trainer")renderTrainer(); if(id==="drill")renderDrill(); if(["rhythm","backing","metro"].includes(id))syncTempo();
   pillUpdate(); scrollTo(0,0)}
 $("#nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.t)};
@@ -1010,7 +1020,34 @@ function fingSvg(){let g="";for(let j=0;j<=4;j++)g+=`<line x1="${20+j*40}" y1="1
   return `<svg viewBox="0 0 200 64" width="100%" role="img" aria-label="Fingers 1 to 4 on frets 1 to 4">${g}</svg>`}
 function pimaSvg(){const L=["p","p","p","i","m","a"],C=["6 E","5 A","4 D","3 G","2 B","1 e"];let g="";for(let i=0;i<6;i++){const y=12+i*13;g+=`<line x1="34" y1="${y}" x2="190" y2="${y}" stroke="currentColor" stroke-width="${1+(5-i)*.25}" opacity=".6"/><text x="4" y="${y+4}" font-size="9" fill="currentColor" opacity=".7">${C[i]}</text><circle cx="${i<3?210:210}" cy="${y}" r="7" fill="var(--c)"/><text x="210" y="${y+3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#1d1611">${L[i]}</text>`}
   return `<svg viewBox="0 0 224 90" width="100%" role="img" aria-label="Right hand fingers by string">${g}</svg>`}
+
+function pacerHtml(){return `<figure style="min-width:240px"><div class="pacer" role="img" aria-label="Breathing guide: breathe in for 4 seconds, then out on a steady sss for 10 seconds"><i></i><span class="a">In through the nose<br>count 4</span><span class="b">Out on a steady<br>"sss" count 10</span></div><figcaption>Follow the circle. It grows as you breathe in and shrinks as you let the air out slowly. Keep your shoulders still.</figcaption></figure>`}
+function postureSvg(){return `<figure style="min-width:240px"><svg viewBox="0 0 220 190" width="100%" role="img" aria-label="Standing posture for singing" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="70" cy="22" r="14"/><path d="M70 36V110M70 52L40 90M70 52L100 90M70 110L52 170M70 110L88 170"/><path d="M52 170h-12M88 170h12" /><g stroke="var(--c)" stroke-width="2"><path d="M130 25h-45"/><path d="M130 60h-55"/><path d="M130 95h-50"/><path d="M130 160h-45"/></g><g fill="currentColor" stroke="none" font-size="11" font-family="system-ui"><text x="134" y="28">Head level, jaw loose</text><text x="134" y="63">Shoulders low and loose</text><text x="134" y="98">Ribs open, belly relaxed</text><text x="134" y="163">Feet apart, knees soft</text></g></svg><figcaption>Stand or sit tall. Let the breath move your ribs and belly, not your shoulders.</figcaption></figure>`}
+function vowelHtml(){const V=[["ee","M18 30 Q30 34 42 30 Q30 36 18 30Z","Smile a little. Jaw almost closed."],["eh","M20 26 Q30 22 40 26 Q42 34 30 37 Q18 34 20 26Z","Half open. Tongue relaxed."],["ah","M20 20 Q30 16 40 20 Q44 34 30 44 Q16 34 20 20Z","Drop the jaw. Tall and open."],["oh","M22 22 Q30 18 38 22 Q40 32 30 38 Q20 32 22 22Z","Lips round, jaw dropped."],["oo","M25 27 Q30 24 35 27 Q36 33 30 35 Q24 33 25 27Z","Small round lips, jaw relaxed."]];
+  return `<figure style="grid-column:1/-1"><div class="vow">`+V.map(v=>`<figure><svg viewBox="0 0 60 60" role="img" aria-label="Mouth shape for ${v[0]}"><circle cx="30" cy="30" r="27" stroke="currentColor" stroke-width="2" fill="none"/><path d="${v[1]}" fill="var(--c)" stroke="currentColor" stroke-width="1.5"/></svg><figcaption>${v[0]}</figcaption><small>${v[2]}</small></figure>`).join("")+`</div><figcaption style="margin-top:6px">Sing each vowel on the same note. Only the lips and jaw change. Check yourself in a mirror.</figcaption></figure>`}
+const VIDS={vcare:[["r4MSRZsNLTI","7 tips for a healthy singing voice"],["50c__vER240","How to take care of your singing voice"]],
+breath:[["qzrHSAFV-EM","How to breathe when singing"],["37maq-3mO9w","Top 5 breathing exercises for singers"]],
+warmup:[["rYsuVwyGe-4","Complete 10-minute vocal warm-up"],["qE4llLaKi9c","10-minute vocal warm-up for beginners"]],
+pitch:[["TjUKdPBfSGQ","How to sing in tune: beginner's guide"],["X82uXGgFR0U","Pitch matching for complete beginners"]],
+range:[["ArVkyaMQiSI","Find your vocal range in four minutes"],["WQvjXZfcddQ","Test your vocal range in one minute"]],
+singstrum:[["BkcbFe8UcXw","Play guitar and sing at the same time"],["aAJiTCIByp0","How to sing while playing guitar"]],
+tone:[["RWjETsES_9E","Lip position and open vowels"],["hViHsi50zio","Improve your tone: placement and vowels"]],
+phrasing:[["WxN4FkNohxo","Techniques for singing with emotion"],["QLw2SmRpy8M","How to analyse a song for interpretation"]],
+proj5:[["tMz9EKiLoFo","Overcome performance anxiety in singing"],["UyjaBVJd-Qk","10 tips to overcome stage fright"]]};
+
+const VVT=[["warmup","Warm-up"],["breath","Breathing"],["vcare","Voice care"],["pitch","Pitch"],["range","Range"],["tone","Tone and vowels"],["phrasing","Phrasing"],["proj5","Performing"],["singstrum","Sing and strum"]];let vvk="warmup";
+function renderVV(){const el=$("#vvbody");if(!el)return;el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${VVT.map(t=>`<button class="chp${t[0]===vvk?" on":""}" data-vk="${t[0]}" style="width:auto;min-height:40px;padding:6px 12px;font-size:14px">${t[1]}</button>`).join("")}</div><div id="vvp"></div>`+VIDS[vvk].map(v=>`<button data-vv="${v[0]}" style="width:100%;margin-bottom:6px;text-align:left">▶ ${v[1]}</button>`).join("")}
+$("#vvcard").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.vk){vvk=b.dataset.vk;renderVV();return}if(b.dataset.vv){$("#vvp").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.vv}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${b.dataset.vv}">Open this video on YouTube</a>`}};
+const defOpen=id=>new Set(["look","chk"].concat(VIDS[id]?["v"+id]:[]));
+const VOICEVID_UNUSED={vcare:["Best vocal warm-ups to do when you're sick","Singing Tutorial: How to Cool Down Your Voice"],breath:["7 Best Breathing Exercises for Singing","Diaphragm Breathing for Singing (Belly Breathing)"],warmup:["Vocal Warm Ups for Singing: The 7 BEST Exercises","Diction Exercises for Singers"],pitch:["Singing Lesson: What to Do If You're Singing Flat","Singing Lesson: Improve Your Pitch & Fix Sharp Singing","Introduction to Ear Training"],range:["How to Find Your Vocal Range | Vocal Range Test","An Intro to Voice Types for Male & Female Singers"],singstrum:["How to sing and play guitar at the same time","How to Practice Singing: Tips for Your Daily Routine"],tone:["Chest Voice vs. Head Voice","Singing Lesson: How to Sing Better (Almost) Instantly"],phrasing:["Singing Lesson: What Should I Do With My Hands & Body While Singing?","How to Have Stage Presence (for Singers)"],proj5:["How to Overcome Stage Fright When Singing","How to Practice Singing: Tips for Your Daily Routine"]};
+const yts=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+function voiceVids(l){return `<a class="lk" target="_blank" rel="noopener" href="https://www.classcentral.com/classroom/youtube-learn-how-to-sing-lessons-for-beginners-271460">▶ Watch the full beginner singing series</a>`}
+
 function pics(id){let h="";
+  if(id==="breath")return `<div class="pics">${pacerHtml()}${postureSvg()}</div>`;
+  if(id==="warmup")return `<div class="pics">${pacerHtml()}${vowelHtml()}</div>`;
+  if(id==="tone")return `<div class="pics">${vowelHtml()}</div>`;
+  if(id==="vcare")return `<div class="pics">${postureSvg()}</div>`;
   if(id==="pima1"||id==="pima2")return `<div class="pics"><figure style="min-width:240px">${pimaSvg()}<figcaption>Thumb (p) plays the bass strings 6, 5, 4. i, m, a play strings 3, 2, 1.</figcaption></figure></div>`;
   if(id==="findep")return `<div class="pics"><figure style="min-width:240px">${fingSvg()}<figcaption>Low E string. One finger per fret: 1, 2, 3, 4. Keep fingers close to the strings.</figcaption></figure></div>`;
   if(PICS[id])h=`<div class="pics">${PICS[id].map(n=>`<figure>${chordSvg(CH[n])}<figcaption>${n}</figcaption></figure>`).join("")}</div>`;
@@ -1018,10 +1055,11 @@ function pics(id){let h="";
   else if(SCL[id])h=`<div class="pics"><figure>${scaleSvg(SCL[id])}<figcaption>A minor pentatonic, position 1. Red is A.</figcaption></figure></div>`;
   return h}
 /* ---------- lessons ---------- */
-function vidBlock(l,open){const v=S.vid[l.id]||VIDEOS[l.id];
-  return `<details class="vd" data-k="v${l.id}" ${open.has("v"+l.id)?"open":""}><summary>🎬 ${v?"Video guide":"Add a video"}</summary><div class="vb"><div class="vbox" data-i="${l.id}">${v?`<button class="go" data-play="${l.id}" style="width:100%;margin-bottom:8px">▶ Play here</button>`:""}</div>
+function vidBlock(l,open){const vs=VIDS[l.id],v=S.vid[l.id]||(vs?null:VIDEOS[l.id]);
+  return `<details class="vd" data-k="v${l.id}" ${open.has("v"+l.id)?"open":""}><summary>🎬 ${v||vs?"Video guide":"Add a video"}</summary><div class="vb"><div class="vbox" data-i="${l.id}">${v?`<button class="go" data-play="${l.id}" style="width:100%;margin-bottom:8px">▶ Play here</button>`:""}</div>
+  ${vs?vs.map(x=>`<button data-pv="${l.id}|${x[0]}" style="width:100%;margin-bottom:6px;text-align:left">▶ ${x[1]}</button>`).join(""):""}
   <div class="row2"><input id="v${l.id}" placeholder="Paste a YouTube link" inputmode="url" autocapitalize="off"><button data-save="${l.id}" style="flex:none">${v?"Replace":"Add"}</button>${S.vid[l.id]?`<button data-clr="${l.id}" style="flex:none">Remove</button>`:""}</div>
-  <a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(l.q+" acoustic guitar lesson")}">Find more on YouTube</a></div></details>`}
+  ${STRAND[l.id]==="voice"?voiceVids(l):""}<a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(l.q+(STRAND[l.id]==="voice"?" singing lesson":" acoustic guitar lesson"))}">Find more on YouTube</a></div></details>`}
 /* ---------- pages (stacked screens) ---------- */
 const PGS=[];
 function ensureRows(){if(!run)build()}
@@ -1084,7 +1122,7 @@ function lessonPage(id,open){ensureRows();const l=LB[id],done=S.done[id],ty=TY[l
    `<div class="nav2">${oi>0?`<button data-nav="${ord[oi-1]}">‹ ${LB[ord[oi-1]].t.length>22?"Previous":LB[ord[oi-1]].t}</button>`:"<span></span>"}${oi<ord.length-1?`<button data-nav="${ord[oi+1]}">${LB[ord[oi+1]].t.length>22?"Next":LB[ord[oi+1]].t} ›</button>`:"<span></span>"}</div></div>`;
   return h}
 function openChal(pi){pgOpen("Challenge",()=>chalPage(pi))}
-function openLessonPage(id){const pi=phaseOf(id);pgOpen(pi>=0?PATH[pi][0]:"Lesson",o=>lessonPage(id,o),new Set(["look","chk"]))}
+function openLessonPage(id){const pi=phaseOf(id);pgOpen(pi>=0?PATH[pi][0]:"Lesson",o=>lessonPage(id,o),defOpen(id))}
 function openLesson(id){show("learn");const pi=phaseOf(id);if(pi>=0)openChal(pi);openLessonPage(id)}
 /* ---------- one click handler for every page ---------- */
 function refreshLearn(){renderLearn();pgRefresh()}
@@ -1096,7 +1134,7 @@ function pgClick(e){const b=e.target.closest("button");if(!b)return;const d=b.da
   if(d.gym){openGym(GLES[d.gym],d.gym);return}
   if(d.ph!=null){openChal(+d.ph);return}
   if(d.les){openLessonPage(d.les);return}
-  if(d.nav){const top=PGS[PGS.length-1],pi=phaseOf(d.nav);top.t=pi>=0?PATH[pi][0]:"Lesson";top.r=o=>lessonPage(d.nav,o);$("#pgt").textContent=top.t;$("#pgb").innerHTML=top.r(new Set(["look","chk"]));$("#pgb").scrollTop=0;return}
+  if(d.nav){const top=PGS[PGS.length-1],pi=phaseOf(d.nav);top.t=pi>=0?PATH[pi][0]:"Lesson";top.r=o=>lessonPage(d.nav,o);$("#pgt").textContent=top.t;$("#pgb").innerHTML=top.r(defOpen(d.nav));$("#pgb").scrollTop=0;return}
   if(d.pin!=null){S.pin=d.pin==="off"?null:+d.pin;if(S.pin!=null&&!S.cs[S.pin])S.cs[S.pin]=day();save(true);refreshLearn();renderToday();flash(S.pin==null?"Unpinned":"Pinned as your focus");return}
   if(d.welcome){wlOpen(0);return}
   if(d.dt!=null){const e=$("#dtip");if(e)e.textContent=d.dt;return}
@@ -1119,6 +1157,7 @@ function pgClick(e){const b=e.target.closest("button");if(!b)return;const d=b.da
   if(d.cskip!=null){skipChallenge(+d.cskip);return}
   if(d.go){show(d.go);return}
   if(d.chk){const p=d.chk.split("|");openCheck(p[0],+p[1]);return}
+  if(d.pv){const p=d.pv.split("|"),box=document.querySelector('.vbox[data-i="'+p[0]+'"]');if(box)box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${p[1]}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${p[1]}">Open this video on YouTube</a>`;return}
   if(d.play!=null){document.querySelector('.vbox[data-i="'+d.play+'"]').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${S.vid[d.play]||VIDEOS[d.play]}?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return}
   if(d.save!=null){const i=$("#v"+d.save),m=i.value.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);
     if(!m){i.value="";i.placeholder="That is not a YouTube link";return}S.vid[d.save]=m[1];save();refreshLearn();return}
